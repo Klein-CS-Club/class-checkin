@@ -9,6 +9,7 @@ import { showTimeHint } from './timeinput.js';
 import { toCsv, downloadCsv, RESTROOM_HEADER, restroomRows } from '../csv.js';
 import { confirmDialog, openModal } from '../modal.js';
 import { openStudentHistory } from './history.js';
+import { noticesHtml, handleNoticeClick } from './notices.js';
 import { restroomHtml, refreshRestroomLive, handleRestroomClick, clearRestroomNotice } from './restroom.js';
 
 let date = todayKey();
@@ -98,7 +99,7 @@ export function renderAttendance(el) {
         </div></section>`;
       return;
     }
-    const tabs = tabsHtml(cls, restroom) + demoHtml(cls);
+    const tabs = noticesHtml() + tabsHtml(cls, restroom) + demoHtml(cls);
     if (restroom) {
       bodyEl.innerHTML = tabs + restroomHtml(cls, date);
       refreshRestroomLive(bodyEl, cls, date);
@@ -152,6 +153,7 @@ export function renderAttendance(el) {
   el.querySelector('.page').addEventListener('click', async (e) => {
     const t = e.target.closest('button');
     if (!t) return;
+    if (handleNoticeClick(t)) return;
     if (t.dataset.history) return openStudentHistory(currentClass().id, t.dataset.history);
     if (handleRestroomClick(t, currentClass(), date, render)) return;
     if (t.dataset.demoTime) {

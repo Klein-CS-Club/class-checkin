@@ -853,3 +853,11 @@ button.list-row:hover { background: var(--surface-2); }
   .setting-row { flex-wrap: wrap; }
   .setting-text { flex-basis: 220px; }
 }
+
+.notice {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin-bottom: 12px; padding: 12px 16px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+  font-size: 14px; color: var(--text-2);
+}
+.notice .btn-secondary { flex: none; }
