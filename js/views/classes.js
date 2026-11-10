@@ -1,8 +1,9 @@
 import { icon } from '../icons.js';
-import { getState, subscribe, classById, sortedStudents, bellProblem, addClass, selectClass, updateClass, deleteClass, addStudents, renameStudent, removeStudent } from '../store.js';
+import { getState, subscribe, applyRoster, classById, sortedStudents, bellProblem, addClass, selectClass, updateClass, deleteClass, addStudents, renameStudent, removeStudent } from '../store.js';
 import { escapeHtml, timeLabel, parseTime } from '../format.js';
 import { showTimeHint } from './timeinput.js';
-import { namesFromCsv } from '../csv.js';
+import { namesFromCsv, downloadCsv } from '../csv.js';
+import { rosterRows, planRoster, ROSTER_TEMPLATE } from '../roster.js';
 import { openModal, confirmDialog } from '../modal.js';
 import { openStudentHistory } from './history.js';
 import { KLEIN_PERIODS, periodById } from '../bell.js';
@@ -13,6 +14,7 @@ export function renderClasses(el) {
       <header class="page-head">
         <h1>Classes</h1>
         <span class="spacer"></span>
+        <button class="btn-secondary" id="import-roster">${icon('upload')}Import roster</button>
         <button class="btn-primary" id="add-class">${icon('plus')}Add class</button>
       </header>
       <div class="page-body" id="body"></div>
@@ -52,6 +54,7 @@ export function renderClasses(el) {
     const t = e.target.closest('button');
     if (!t) return;
     if (t.id === 'add-class') return classDialog();
+    if (t.id === 'import-roster') return rosterDialog();
     const cls = classById(t.dataset.class);
     if (!cls) return;
     const student = cls.students.find((s) => s.id === t.dataset.student);
@@ -260,6 +263,71 @@ function renameDialog(cls, student) {
       });
       body.addEventListener('click', (e) => {
         if (e.target.closest('[data-a="cancel"]')) close();
+      });
+    },
+  });
+}
+
+// One CSV for every period, typed on a computer and opened here. Shows what it will do before it does it.
+function rosterDialog() {
+  openModal({
+    title: 'Import roster',
+    render(body, close) {
+      body.innerHTML = `
+        <form class="form" novalidate>
+          <p class="hint">One file for every period, with a Period column (1, 2, 3, 4, Advisory, 5A, 5B, 5C, 6, 7), an optional Course
+            column and a Name column (or First and Last). New classes get Klein High’s times for that period. Names
+            already on a roster are skipped. Make the file in Sheets or Excel and save it as CSV.</p>
+          <div class="roster-plan" id="plan" hidden></div>
+          <p class="field-error" hidden></p>
+          <div class="modal-actions">
+            <label class="btn-link file-btn">${icon('upload')}Choose CSV file<input type="file" accept=".csv,text/csv" hidden></label>
+            <button type="button" class="btn-link" data-a="template">${icon('download')}Download template</button>
+            <span class="spacer"></span>
+            <button type="button" class="btn-secondary" data-a="cancel">Cancel</button>
+            <button type="submit" class="btn-primary" disabled>Import</button>
+          </div>
+        </form>`;
+      const form = body.querySelector('form');
+      const errorEl = form.querySelector('.field-error');
+      const planEl = form.querySelector('#plan');
+      const importBtn = form.querySelector('button[type=submit]');
+      let plan = null;
+      const showError = (msg) => { errorEl.textContent = msg; errorEl.hidden = !msg; };
+
+      form.querySelector('input[type=file]').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        plan = null;
+        importBtn.disabled = true;
+        planEl.hidden = true;
+        const { rows, error } = rosterRows(await file.text());
+        if (error) return showError(error);
+        const { groups, skipped } = planRoster(rows, getState().classes);
+        if (!groups.length) return showError(skipped[0] ?? 'No students found in that file.');
+        showError('');
+        plan = groups;
+        const count = (n) => `${n} student${n === 1 ? '' : 's'}`;
+        planEl.innerHTML = `<ul class="plan-list">${groups.map((g) => `
+          <li><strong>${escapeHtml(g.name)}</strong> · ${count(g.names.length)}
+            · ${g.existingId ? 'adds to the class you have' : `new class, ${escapeHtml(timeLabel(g.startTime))}–${escapeHtml(timeLabel(g.endTime))}`}</li>`).join('')}</ul>
+          ${skipped.length ? `<p class="field-error">Skipped: ${skipped.map(escapeHtml).join(' ')}</p>` : ''}`;
+        planEl.hidden = false;
+        importBtn.disabled = false;
+      });
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!plan) return;
+        applyRoster(plan);
+        close();
+      });
+
+      body.addEventListener('click', (e) => {
+        const a = e.target.closest('[data-a]')?.dataset.a;
+        if (a === 'cancel') close();
+        if (a === 'template') downloadCsv('class-checkin-roster-template.csv', ROSTER_TEMPLATE);
       });
     },
   });

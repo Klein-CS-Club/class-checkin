@@ -861,3 +861,4 @@ button.list-row:hover { background: var(--surface-2); }
   font-size: 14px; color: var(--text-2);
 }
 .notice .btn-secondary { flex: none; }
+.plan-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; color: var(--text-2); }
