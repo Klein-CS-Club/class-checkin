@@ -483,3 +483,42 @@ test('student history works on an old save and a pre-trips backup, and nothing i
   assert.equal(fresh.getState().checkIns.length, 1);
   assert.equal(fresh.getState().trips.length, 0);
 });
+
+// ---------- Backup reminder and update log ----------
+const DAY_MS = 86400000;
+
+test('no backup reminder on a new device, or after a week with nothing checked in', () => {
+  const start = store.getState().settings.startedAt;
+  assert.equal(store.backupReminder(start + 30 * DAY_MS), null);
+});
+
+test('a week after the device started, with a check-in since, the teacher is reminded', () => {
+  const start = store.getState().settings.startedAt;
+  Date.now = () => start + 60000;
+  store.checkIn(classId, ann);
+  Date.now = realNow;
+  assert.equal(store.backupReminder(start + 6 * DAY_MS), null);
+  assert.deepEqual(store.backupReminder(start + 8 * DAY_MS), { days: 8, never: true });
+});
+
+test('downloading a backup starts the week over, and only newer check-ins bring the reminder back', () => {
+  const start = store.getState().settings.startedAt;
+  Date.now = () => start + 60000;
+  store.checkIn(classId, ann);
+  Date.now = realNow;
+  store.markBackedUp(start + 8 * DAY_MS);
+  assert.equal(store.backupReminder(start + 20 * DAY_MS), null); // nothing new since the backup
+  Date.now = () => start + 9 * DAY_MS;
+  store.checkIn(classId, bob);
+  Date.now = realNow;
+  assert.equal(store.backupReminder(start + 14 * DAY_MS), null);
+  assert.deepEqual(store.backupReminder(start + 16 * DAY_MS), { days: 8, never: false });
+});
+
+test('the update log shows once: a new save has seen it, an older one has not, dismissing marks it seen', () => {
+  assert.equal(store.getState().settings.seenUpdate, '2026-11-10');
+  store.markUpdateSeen('older');
+  assert.equal(store.getState().settings.seenUpdate, 'older');
+  store.markUpdateSeen();
+  assert.equal(store.getState().settings.seenUpdate, '2026-11-10');
+});

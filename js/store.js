@@ -1,6 +1,7 @@
 import { todayKey, dateKey, atTime, hhmm, time12 } from './format.js';
 import { compareByName, sameName, tidyName } from './names.js';
 import { demoData } from './seed.js';
+import { LATEST_UPDATE } from './updates.js';
 
 const KEY = 'class-checkin-v1';
 
@@ -18,7 +19,12 @@ export const STATUSES = {
 function initialState() {
   return {
     // capacity: students allowed out at once. restrictionMinutes: no restroom trips this long after the start.
-    settings: { pin: '1234', sidebarExpanded: true, capacity: 1, restrictionMinutes: 10 },
+    // startedAt: when this device began (the first backup reminder counts from it). lastBackupAt: when a backup was
+    // last downloaded. seenUpdate: the newest update-log entry the teacher has dismissed (js/updates.js).
+    settings: {
+      pin: '1234', sidebarExpanded: true, capacity: 1, restrictionMinutes: 10,
+      startedAt: Date.now(), lastBackupAt: null, seenUpdate: LATEST_UPDATE,
+    },
     currentClassId: null, // the period picked in the sidebar
     // [{ id, name, startTime: 'HH:mm', endTime: 'HH:mm' | null, lateMinutes, absentMinutes: n | null,
     //    days: { date: { startTime, endTime, lateMinutes, absentMinutes } }, students: [{ id, name, addedOn? }] }]
@@ -67,10 +73,15 @@ function load() {
       const old = saved.classes?.some((c) => c.startTime === undefined);
       if (old && !localStorage.getItem(`${KEY}-backup`)) localStorage.setItem(`${KEY}-backup`, raw);
       const base = initialState();
+      // Saves from before the update log haven't seen it yet; saves from before backup reminders count from now.
+      const settings = { ...base.settings, seenUpdate: null, ...saved.settings };
+      if (!saved.settings?.startedAt) {
+        try { localStorage.setItem(KEY, JSON.stringify({ ...saved, settings })); } catch { /* ignore */ }
+      }
       return {
         ...base,
         ...saved,
-        settings: { ...base.settings, ...saved.settings },
+        settings,
         classes: upgradeClasses(saved.classes ?? []),
       };
     }
@@ -543,6 +554,36 @@ export function setSidebarExpanded(sidebarExpanded) {
 // Replaces classes and attendance with the demo set. Keeps the PIN.
 export function loadDemo() {
   commit({ ...initialState(), settings: state.settings, ...demoData(uid) });
+}
+
+// ---------- Keeping the data ----------
+// A backup download starts the week over. Nothing here talks to a server.
+const BACKUP_REMINDER_DAYS = 7;
+
+export function markBackedUp(at = Date.now()) {
+  commit({ ...state, settings: { ...state.settings, lastBackupAt: at } });
+}
+
+// { days } when the teacher should be reminded to download a backup: a week or more since the last one
+// (or since this device started) and something checked in since. Otherwise null.
+export function backupReminder(now = Date.now()) {
+  const since = state.settings.lastBackupAt ?? state.settings.startedAt ?? now;
+  const days = Math.floor((now - since) / 86400000);
+  const changed = state.checkIns.some((x) => x.at > since) || state.trips.some((t) => t.departedAt > since);
+  return days >= BACKUP_REMINDER_DAYS && changed ? { days, never: state.settings.lastBackupAt == null } : null;
+}
+
+export function markUpdateSeen(version = LATEST_UPDATE) {
+  commit({ ...state, settings: { ...state.settings, seenUpdate: version } });
+}
+
+// Asks the browser not to clear this device's data when it is short on space. Resolves to true (kept),
+// false (the browser said no) or null (this browser can't be asked). The browser decides; there is no prompt.
+export async function keepStorage() {
+  try {
+    if (!navigator.storage?.persist) return null;
+    return (await navigator.storage.persisted()) || (await navigator.storage.persist());
+  } catch { return null; }
 }
 
 // Empties everything: no classes, no attendance, PIN back to 1234.
