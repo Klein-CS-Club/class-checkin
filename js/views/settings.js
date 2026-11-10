@@ -1,8 +1,9 @@
 import { icon } from '../icons.js';
-import { getState, setPin, setRestroomRules, openDemo, loadDemo, resetAll, backupText, readBackup, restoreBackup } from '../store.js';
+import { getState, keepStorage, setPin, setRestroomRules, openDemo, loadDemo, resetAll, readBackup, restoreBackup } from '../store.js';
 import { confirmDialog } from '../modal.js';
-import { downloadFile } from '../csv.js';
-import { todayKey } from '../format.js';
+import { downloadBackup } from './notices.js';
+import { UPDATES } from '../updates.js';
+import { dayLabel, escapeHtml } from '../format.js';
 
 const SUPPORT_EMAIL = 'kleinhscompsciclub@gmail.com';
 const SUPPORT_HREF = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Class check-in support')}`;
@@ -67,6 +68,7 @@ export function renderSettings(el) {
                 <span class="setting-title">Stored on this device only</span>
                 <span class="setting-sub">A backup saves your classes, rosters, attendance, restroom trips and settings to a file.
                   Clearing this browser’s data erases them, so download a new backup after you change rosters.</span>
+                <span class="setting-sub" id="keep-note"></span>
               </span>
             </div>
             <div class="settings-foot settings-foot-start">
@@ -93,6 +95,22 @@ export function renderSettings(el) {
                   for the bell. Your classes and records are not touched.</span>
               </span>
               <button class="btn-secondary" data-p7>Open demo</button>
+            </div>
+          </div>
+        </section>
+        <section class="settings-section">
+          <h2 class="settings-label">Updates</h2>
+          <div class="settings-main">
+            ${UPDATES.map((u) => `
+            <div class="setting-row">
+              <span class="setting-text">
+                <span class="setting-title">${escapeHtml(dayLabel(u.version))}</span>
+                ${u.notes.map((n) => `<span class="setting-sub">${escapeHtml(n)}</span>`).join('')}
+              </span>
+            </div>`).join('')}
+            <div class="settings-foot settings-foot-start">
+              <button class="btn-secondary" id="reload">Reload to get the latest</button>
+              <span class="setting-sub">Your classes and attendance stay. This only reloads the page.</span>
             </div>
           </div>
         </section>
@@ -161,8 +179,15 @@ export function renderSettings(el) {
   });
 
   el.querySelector('#backup').addEventListener('click', () => {
-    downloadFile(`class-checkin-backup-${todayKey()}.json`, backupText(), 'application/json');
+    downloadBackup();
   });
+
+  keepStorage().then((kept) => {
+    el.querySelector('#keep-note').textContent = kept === true
+      ? 'This browser has agreed to keep this data unless you clear it yourself.'
+      : kept === false ? 'This browser may clear this data when it is short on space. Download backups.' : '';
+  });
+  el.querySelector('#reload').addEventListener('click', () => location.reload());
 
   const restoreMsg = el.querySelector('#restore-msg');
   el.querySelector('input[type=file]').addEventListener('change', async (e) => {

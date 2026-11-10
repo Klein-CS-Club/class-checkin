@@ -1,5 +1,5 @@
 // The update log, newest first. When you ship a change the teacher should know about, add an entry
-// at the top with a new `version` (the date works) and a few plain sentences. The next time the
+// at the top with a new `version` (the date, YYYY-MM-DD) and a few plain sentences. The next time the
 // teacher opens Attendance after loading the new code, a "What's new" note shows once.
 export const UPDATES = [
   {

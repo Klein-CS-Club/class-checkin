@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { getState, subscribe } from './store.js';
+import { getState, subscribe, keepStorage } from './store.js';
 import { renderCheckin } from './views/checkin.js';
 import { renderAttendance } from './views/attendance.js';
 import { renderClasses } from './views/classes.js';
@@ -57,6 +57,7 @@ function route() {
 
 renderNav();
 mountSidebar();
+keepStorage(); // asks the browser to keep this device's data; no prompt, no network
 window.addEventListener('hashchange', route);
 // Starting or leaving the kiosk switches screens.
 subscribe(() => { if (currentPath() !== current) route(); });
