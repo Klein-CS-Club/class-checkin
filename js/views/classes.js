@@ -3,7 +3,8 @@ import { getState, subscribe, applyRoster, classById, sortedStudents, bellProble
 import { escapeHtml, timeLabel, parseTime } from '../format.js';
 import { showTimeHint } from './timeinput.js';
 import { namesFromCsv, downloadCsv } from '../csv.js';
-import { rosterRows, planRoster, ROSTER_TEMPLATE } from '../roster.js';
+import { rosterRows, rosterRowsFrom, planRoster, ROSTER_TEMPLATE } from '../roster.js';
+import { rowsFromXlsx } from '../xlsx.js';
 import { openModal, confirmDialog } from '../modal.js';
 import { openStudentHistory } from './history.js';
 import { KLEIN_PERIODS, periodById } from '../bell.js';
@@ -277,11 +278,11 @@ function rosterDialog() {
         <form class="form" novalidate>
           <p class="hint">One file for every period, with a Period column (1, 2, 3, 4, Advisory, 5A, 5B, 5C, 6, 7), an optional Course
             column and a Name column (or First and Last). New classes get Klein High’s times for that period. Names
-            already on a roster are skipped. Make the file in Sheets or Excel and save it as CSV.</p>
+            already on a roster are skipped. Make the file in Sheets or Excel and use it as it is (.xlsx) or save it as CSV; only the first sheet is read.</p>
           <div class="roster-plan" id="plan" hidden></div>
           <p class="field-error" hidden></p>
           <div class="modal-actions">
-            <label class="btn-link file-btn">${icon('upload')}Choose CSV file<input type="file" accept=".csv,text/csv" hidden></label>
+            <label class="btn-link file-btn">${icon('upload')}Choose file<input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
             <button type="button" class="btn-link" data-a="template">${icon('download')}Download template</button>
             <span class="spacer"></span>
             <button type="button" class="btn-secondary" data-a="cancel">Cancel</button>
@@ -302,7 +303,13 @@ function rosterDialog() {
         plan = null;
         importBtn.disabled = true;
         planEl.hidden = true;
-        const { rows, error } = rosterRows(await file.text());
+        let parsed;
+        try {
+          parsed = /\.xlsx$/i.test(file.name) ? rosterRowsFrom(await rowsFromXlsx(await file.arrayBuffer())) : rosterRows(await file.text());
+        } catch (err) {
+          return showError(err.message || 'Couldn’t read that file.');
+        }
+        const { rows, error } = parsed;
         if (error) return showError(error);
         const { groups, skipped } = planRoster(rows, getState().classes);
         if (!groups.length) return showError(skipped[0] ?? 'No students found in that file.');
