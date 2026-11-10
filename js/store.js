@@ -154,6 +154,19 @@ export function addStudents(classId, names) {
   return added.length;
 }
 
+// Applies a roster plan (js/roster.js): adds the classes that don't exist yet, with 5 minutes to be on time,
+// and puts the names in. Names already on a roster are skipped. Returns how many of each were added.
+export function applyRoster(groups) {
+  let classesAdded = 0;
+  let studentsAdded = 0;
+  for (const g of groups) {
+    let id = g.existingId && classById(g.existingId) ? g.existingId : null;
+    if (!id) { id = addClass(g.name, g.startTime, 5, null, g.endTime); classesAdded += 1; }
+    studentsAdded += addStudents(id, g.names);
+  }
+  return { classesAdded, studentsAdded };
+}
+
 export function renameStudent(classId, studentId, name) {
   const cls = classById(classId);
   updateClass(classId, { students: cls.students.map((s) => (s.id === studentId ? { ...s, name } : s)) });
