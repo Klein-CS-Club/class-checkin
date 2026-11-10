@@ -13,9 +13,11 @@ export const ROSTER_TEMPLATE = toCsv(ROSTER_HEADER, [
   ['5B', 'Creative Writing', 'Noah Kim'],
 ]);
 
-// Rows of { period, course, name } from the file text, or { error } when it has no Period and Name columns.
-export function rosterRows(text) {
-  const rows = parseCsv(text);
+// Rows of { period, course, name } from the CSV text, or { error } when it has no Period and Name columns.
+export const rosterRows = (text) => rosterRowsFrom(parseCsv(text));
+
+// The same, from rows that are already split into cells (a CSV or the first sheet of an .xlsx).
+export function rosterRowsFrom(rows) {
   const head = (rows[0] ?? []).map((h) => h.trim().toLowerCase());
   const col = (...names) => head.findIndex((h) => names.includes(h));
   const period = col('period', 'per', 'class period');
