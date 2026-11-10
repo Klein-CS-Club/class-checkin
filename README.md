@@ -31,7 +31,10 @@ The first run loads three demo classes with made-up names and a week of history,
   today ("14/18"). Picking a period opens its attendance, and **Add class** adds one. The sidebar
   button at the top collapses it to a 64px icon rail (periods show as number tiles) and opens it
   again; the choice is remembered. Phones always get the rail.
-- **Classes** (`#/classes`): add a class with a **start time**, an optional **end time**, **late after (minutes)**
+- **Classes** (`#/classes`): **Add class** opens on a **Klein High period** picker (the 2026–27 bell schedule from `js/bell.js`,
+  starting at the first period with no class yet) that fills in the name and times, which stay editable; "Other" leaves them blank. **Import roster** loads every period from one CSV
+  (columns Period, optional Course, and Name or First + Last; **Download template** shows the layout). New periods get Klein's times
+  and 5 minutes to be on time, rows for a class you already have add to it, and a bare "5" is skipped because 5th depends on lunch (use 5A, 5B or 5C). Add a class with a **start time**, an optional **end time**, **late after (minutes)**
   and an optional **absent after (minutes)**, then add students. The start and end times are plain text
   boxes: `8`, `8:05`, `2:30pm` and `14:30` all work, and a line under each box shows how it was read
   (with no am or pm, 7 to 11 mean morning and 1 to 6 mean afternoon). The end time is only used by the
@@ -99,6 +102,7 @@ The first run loads three demo classes with made-up names and a week of history,
   the name moving into the Waitlist, or the Session card starting or ending, is the answer.
 - **Teacher** (top right of the kiosk) asks for the PIN to leave. The default PIN is **1234**, and you can
   change it in Settings. It only stops casual tapping. It isn't real security.
+- **Keeping the data**: the app asks the browser not to clear its storage (`navigator.storage.persist()`; the browser decides, with no prompt) and Settings says whether it agreed. After a week without a backup, and some check-ins since, Attendance shows a plain note with a **Download backup** button. **Updates** in Settings lists the update log (`js/updates.js`); add an entry there with a new version when you ship something, and a "What's new" note shows once on Attendance after the teacher reloads. The app makes no network requests, so it can't tell that a new version exists: **Reload to get the latest** is a manual button.
 - **Backup** (Settings): **Download backup** saves classes, rosters, attendance, restroom trips and
   settings as a JSON file, and **Restore** loads one back, replacing what's on the device. Clearing the
   browser's data erases everything, so download a new backup after changing rosters. Backups also move
