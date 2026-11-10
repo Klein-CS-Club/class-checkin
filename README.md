@@ -32,7 +32,7 @@ The first run loads three demo classes with made-up names and a week of history,
   button at the top collapses it to a 64px icon rail (periods show as number tiles) and opens it
   again; the choice is remembered. Phones always get the rail.
 - **Classes** (`#/classes`): **Add class** opens on a **Klein High period** picker (the 2026–27 bell schedule from `js/bell.js`,
-  starting at the first period with no class yet) that fills in the name and times, which stay editable; "Other" leaves them blank. **Import roster** loads every period from one CSV
+  starting at the first period with no class yet) that fills in the name and times, which stay editable; "Other" leaves them blank. **Import roster** loads every period from one .xlsx or CSV file (first sheet only; the .xlsx is read in the browser with no library)
   (columns Period, optional Course, and Name or First + Last; **Download template** shows the layout). New periods get Klein's times
   and 5 minutes to be on time, rows for a class you already have add to it, and a bare "5" is skipped because 5th depends on lunch (use 5A, 5B or 5C). Add a class with a **start time**, an optional **end time**, **late after (minutes)**
   and an optional **absent after (minutes)**, then add students. The start and end times are plain text

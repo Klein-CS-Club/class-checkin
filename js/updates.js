@@ -6,7 +6,7 @@ export const UPDATES = [
     version: '2026-11-10',
     notes: [
       'New classes can start from Klein High’s 2026–27 bell schedule: pick the period and the times fill in.',
-      'Classes → Import roster loads every period from one CSV file, so rosters can be typed on a computer and opened here.',
+      'Classes → Import roster loads every period from one Excel or CSV file, so rosters can be typed on a computer and opened here.',
       'Attendance reminds you to download a backup when it has been a week.',
     ],
   },
