@@ -5,6 +5,7 @@ import { showTimeHint } from './timeinput.js';
 import { namesFromCsv } from '../csv.js';
 import { openModal, confirmDialog } from '../modal.js';
 import { openStudentHistory } from './history.js';
+import { KLEIN_PERIODS, periodById } from '../bell.js';
 
 export function renderClasses(el) {
   el.innerHTML = `
@@ -75,24 +76,35 @@ export function renderClasses(el) {
 
 // Add a class, or edit one (with a Delete button) when `cls` is given.
 export function classDialog(cls) {
+  // Adding a class starts on the first Klein period that has no class yet, so the usual case is just Add.
+  const nextPeriod = cls ? null : nextUnusedPeriod(getState().classes);
+  const endValue = cls ? cls.endTime : nextPeriod?.endTime;
   openModal({
     title: cls ? 'Edit class' : 'Add class',
     className: 'modal-sm',
     render(body, close) {
       body.innerHTML = `
         <form class="form" novalidate>
+          ${cls ? '' : `
+          <label class="field">
+            <span>Klein High period</span>
+            <select name="period">
+              ${KLEIN_PERIODS.map((p) => `<option value="${p.id}"${p.id === nextPeriod?.id ? ' selected' : ''}>${escapeHtml(p.name)} · ${timeLabel(p.startTime)}–${timeLabel(p.endTime)}</option>`).join('')}
+              <option value=""${nextPeriod ? '' : ' selected'}>Other (type the times)</option>
+            </select>
+          </label>`}
           <label class="field">
             <span>Class name</span>
-            <input name="name" type="text" maxlength="60" autocomplete="off" placeholder="Period 1 · English 9" value="${escapeHtml(cls?.name ?? '')}" autofocus>
+            <input name="name" type="text" maxlength="60" autocomplete="off" placeholder="Period 1 · English 9" value="${escapeHtml(cls?.name ?? nextPeriod?.name ?? '')}" autofocus>
           </label>
           <label class="field">
             <span>Start time</span>
-            <input name="startTime" type="text" autocomplete="off" placeholder="8:00 AM" value="${timeLabel(cls?.startTime ?? '08:00')}">
+            <input name="startTime" type="text" autocomplete="off" placeholder="8:00 AM" value="${timeLabel(cls?.startTime ?? nextPeriod?.startTime ?? '08:00')}">
           </label>
           <p class="hint" id="start-hint"></p>
           <label class="field">
             <span>End time (optional)</span>
-            <input name="endTime" type="text" autocomplete="off" placeholder="8:50 AM" value="${cls?.endTime ? escapeHtml(timeLabel(cls.endTime)) : ''}">
+            <input name="endTime" type="text" autocomplete="off" placeholder="8:50 AM" value="${endValue ? escapeHtml(timeLabel(endValue)) : ''}">
           </label>
           <p class="hint" id="end-hint"></p>
           <label class="field">
@@ -114,6 +126,16 @@ export function classDialog(cls) {
         </form>`;
       const form = body.querySelector('form');
       const errorEl = form.querySelector('.field-error');
+      // Picking a period fills the name and times (still editable); "Other" leaves them as they are.
+      form.period?.addEventListener('change', () => {
+        const p = periodById(form.period.value);
+        if (!p) return;
+        form.name.value = p.name;
+        form.startTime.value = timeLabel(p.startTime);
+        form.endTime.value = timeLabel(p.endTime);
+        form.startTime.dispatchEvent(new Event('input'));
+        form.endTime.dispatchEvent(new Event('input'));
+      });
       showTimeHint(form.startTime, form.querySelector('#start-hint'));
       showTimeHint(form.endTime, form.querySelector('#end-hint'), { label: 'Ends at', optional: true });
 
@@ -153,6 +175,13 @@ export function classDialog(cls) {
       });
     },
   });
+}
+
+// The first Klein period no class is named after. All three lunches count as used once any "Period 5" exists.
+export function nextUnusedPeriod(classes) {
+  const names = classes.map((c) => c.name.toLowerCase());
+  const used = (p) => names.some((n) => n.startsWith(p.name.toLowerCase()) || (p.id.startsWith('5') && n.startsWith('period 5')));
+  return KLEIN_PERIODS.find((p) => !used(p)) ?? null;
 }
 
 // Paste names (one per line) or import a CSV, which fills the box for review first.
