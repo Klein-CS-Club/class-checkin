@@ -1,7 +1,7 @@
 import { icon } from '../icons.js';
-import { getState, keepStorage, setPin, setRestroomRules, openDemo, loadDemo, resetAll, readBackup, restoreBackup } from '../store.js';
+import { getState, keepStorage, preUpdateBackup, setPin, setRestroomRules, openDemo, loadDemo, resetAll, readBackup, restoreBackup } from '../store.js';
 import { confirmDialog } from '../modal.js';
-import { downloadBackup } from './notices.js';
+import { downloadBackup, downloadPreUpdateBackup } from './notices.js';
 import { UPDATES } from '../updates.js';
 import { dayLabel, escapeHtml } from '../format.js';
 
@@ -73,6 +73,7 @@ export function renderSettings(el) {
             </div>
             <div class="settings-foot settings-foot-start">
               <button class="btn-secondary" id="backup">${icon('download')}Download backup</button>
+              ${preUpdateBackup() ? `<button class="btn-secondary" id="before-update">${icon('download')}Backup from before the last update</button>` : ''}
               <label class="btn-secondary file-btn">${icon('upload')}Restore backup<input type="file" accept=".json,application/json" hidden></label>
               <span id="restore-msg" hidden></span>
             </div>
@@ -187,6 +188,7 @@ export function renderSettings(el) {
       ? 'This browser has agreed to keep this data unless you clear it yourself.'
       : kept === false ? 'This browser may clear this data when it is short on space. Download backups.' : '';
   });
+  el.querySelector('#before-update')?.addEventListener('click', downloadPreUpdateBackup);
   el.querySelector('#reload').addEventListener('click', () => location.reload());
 
   const restoreMsg = el.querySelector('#restore-msg');
