@@ -537,3 +537,36 @@ test('applyRoster makes new classes with their times and skips names already the
   assert.equal(art.students.length, 2);
   assert.equal(store.classById(classId).students.length, 4);
 });
+
+// ---------- A copy of the data from before an update ----------
+test('a new version keeps the data it found as a backup, once, and the backup restores', async () => {
+  const saved = JSON.stringify({
+    settings: { pin: '4321' },
+    classes: [{ id: 'c1', name: 'Period 1', lateAfter: '08:05', students: [{ id: 's1', name: 'Ann Adams' }] }], // an old-format class
+    checkIns: [{ id: 'x1', classId: 'c1', studentId: 's1', date: '2026-11-02', at: 1 }],
+  });
+  const real = globalThis.localStorage;
+  const disk = memoryStorage({ 'class-checkin-v1': saved, 'class-checkin-v1-version': 'an-older-version' });
+  globalThis.localStorage = disk;
+  let text;
+  try { text = (await import('../js/store.js?upgrade-test')).preUpdateBackup(); } finally { globalThis.localStorage = real; }
+
+  const backup = JSON.parse(text);
+  assert.equal(backup.app, 'class-checkin-v1');
+  assert.equal(backup.pin, '4321');
+  assert.equal(backup.classes[0].students[0].name, 'Ann Adams');
+  assert.equal(backup.checkIns.length, 1);
+  assert.doesNotThrow(() => store.readBackup(text));
+
+  // The same version opening the data again leaves the copy alone.
+  disk.setItem('class-checkin-v1', JSON.stringify({ ...JSON.parse(saved), checkIns: [] }));
+  globalThis.localStorage = disk;
+  let again;
+  try { again = (await import('../js/store.js?upgrade-test-2')).preUpdateBackup(); } finally { globalThis.localStorage = real; }
+  assert.equal(JSON.parse(again).checkIns.length, 1);
+});
+
+test('with no copy, there is no pre-update backup', () => {
+  localStorage.removeItem('class-checkin-v1-before-update');
+  assert.equal(store.preUpdateBackup(), null);
+});

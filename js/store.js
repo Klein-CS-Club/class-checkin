@@ -63,10 +63,24 @@ function upgradeClasses(classes) {
   });
 }
 
+// The first time a new version of the app opens a device's data (js/updates.js says which version this is),
+// keep the data exactly as the old version left it, before anything can change it. One copy, replaced by the
+// next update. The teacher can download it as an ordinary backup file.
+const VERSION_KEY = `${KEY}-version`;
+const BEFORE_KEY = `${KEY}-before-update`;
+function keepCopyBeforeUpdate(raw) {
+  try {
+    if (localStorage.getItem(VERSION_KEY) === LATEST_UPDATE) return;
+    if (raw) localStorage.setItem(BEFORE_KEY, raw);
+    localStorage.setItem(VERSION_KEY, LATEST_UPDATE);
+  } catch { /* storage full or unavailable: the update goes ahead without a copy */ }
+}
+
 // First run starts with demo classes so there's something to try.
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
+    keepCopyBeforeUpdate(raw);
     const saved = JSON.parse(raw);
     if (saved) {
       // Keep a copy of the old format the first time it's upgraded.
@@ -605,8 +619,18 @@ export function resetAll() {
 }
 
 // The backup file: classes, rosters, attendance, restroom trips and the PIN and restroom rules, as JSON.
-export function backupText() {
-  const { classes, checkIns, overrides, finalized, trips, queue, demoClock, demoSetAt, settings } = state;
+export const backupText = () => backupOf(state);
+
+// The backup file for the data as it was before the last update, or null when there is none.
+export function preUpdateBackup() {
+  try {
+    const raw = localStorage.getItem(BEFORE_KEY);
+    return raw ? backupOf(JSON.parse(raw)) : null;
+  } catch { return null; }
+}
+
+// Works on the live state or on a saved copy of it, which may be from an older version.
+function backupOf({ classes = [], checkIns = [], overrides = {}, finalized = {}, trips = [], queue = [], demoClock = null, demoSetAt = null, settings = {} }) {
   return JSON.stringify({
     app: KEY,
     savedAt: new Date().toISOString(),
