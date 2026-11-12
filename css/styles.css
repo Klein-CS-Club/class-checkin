@@ -862,3 +862,5 @@ button.list-row:hover { background: var(--surface-2); }
 }
 .notice .btn-secondary { flex: none; }
 .plan-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; color: var(--text-2); }
+.panel-empty p { margin: 0; }
+.empty-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; }

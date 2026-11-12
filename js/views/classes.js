@@ -270,7 +270,7 @@ function renameDialog(cls, student) {
 }
 
 // One CSV for every period, typed on a computer and opened here. Shows what it will do before it does it.
-function rosterDialog() {
+export function rosterDialog() {
   openModal({
     title: 'Import roster',
     render(body, close) {
