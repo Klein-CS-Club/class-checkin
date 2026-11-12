@@ -184,7 +184,7 @@ export function classDialog(cls) {
 // The first Klein period no class is named after. All three lunches count as used once any "Period 5" exists.
 export function nextUnusedPeriod(classes) {
   const names = classes.map((c) => c.name.toLowerCase());
-  const used = (p) => names.some((n) => n.startsWith(p.name.toLowerCase()) || (p.id.startsWith('5') && n.startsWith('period 5')));
+  const used = (p) => names.some((n) => n === p.name.toLowerCase() || n.startsWith(`${p.name.toLowerCase()} `) || (p.id.startsWith('5') && n.startsWith('period 5')));
   return KLEIN_PERIODS.find((p) => !used(p)) ?? null;
 }
 
@@ -277,7 +277,8 @@ function rosterDialog() {
       body.innerHTML = `
         <form class="form" novalidate>
           <p class="hint">One file for every period, with a Period column (1, 2, 3, 4, Advisory, 5A, 5B, 5C, 6, 7), an optional Course
-            column and a Name column (or First and Last). New classes get Klein High’s times for that period. Names
+            column and a Name column (or First and Last). A list from the school with Last Name, First Name and Shared Classes
+            (such as “6 ROBOTICS 1111 / 01”) works as it is. New classes get Klein High’s times for that period. Names
             already on a roster are skipped. Make the file in Sheets or Excel and use it as it is (.xlsx) or save it as CSV; only the first sheet is read.</p>
           <div class="roster-plan" id="plan" hidden></div>
           <p class="field-error" hidden></p>
