@@ -31,16 +31,26 @@ test('deleting a line removes that student; adding a line adds one', () => {
   assert.equal(added.removes.length, 0);
 });
 
-test('one line out and a different one in, in the same place, is read as a rename', () => {
-  const plan = planListEdit(students, text('Ann Adams', 'Zed Zane', 'Cy Clark'));
-  assert.deepEqual(plan.renames, [{ id: 'b', from: 'Bob Brown', to: 'Zed Zane' }]);
+test('a name a few letters away is a rename; an unrelated name is a removal plus a new student', () => {
+  const close = planListEdit(students, text('Ann Adams', 'Bob Browne', 'Cy Clark'));
+  assert.deepEqual(close.renames, [{ id: 'b', from: 'Bob Brown', to: 'Bob Browne' }]);
+  // Zed Zane has nothing to do with Bob Brown, so Bob's attendance must not move to Zed.
+  const unrelated = planListEdit(students, text('Ann Adams', 'Zed Zane', 'Cy Clark'));
+  assert.deepEqual(unrelated.renames, []);
+  assert.deepEqual(unrelated.removes, [{ id: 'b', name: 'Bob Brown' }]);
+  assert.deepEqual(unrelated.adds, ['Zed Zane']);
 });
 
-test('when the leftovers do not pair up, nothing is guessed: old ones removed, new ones added', () => {
-  const plan = planListEdit(students, text('Ann Adams', 'Zed Zane', 'Yu Young', 'Xi Xu'));
+test('a shared first name alone is not enough to call it the same student', () => {
+  const plan = planListEdit([{ id: 'a', name: 'Ann Adams' }], 'Ann Archer');
   assert.deepEqual(plan.renames, []);
-  assert.deepEqual(plan.removes.map((r) => r.id).sort(), ['b', 'c']);
-  assert.deepEqual(plan.adds, ['Zed Zane', 'Yu Young', 'Xi Xu']);
+  assert.equal(plan.removes.length, 1);
+  assert.deepEqual(plan.adds, ['Ann Archer']);
+});
+
+test('two typo fixes at once pair with the right students', () => {
+  const plan = planListEdit(students, text('Anne Adams', 'Bob Brown', 'Cyy Clark'));
+  assert.deepEqual(plan.renames.map((r) => [r.id, r.to]).sort(), [['a', 'Anne Adams'], ['c', 'Cyy Clark']]);
 });
 
 test('blank lines are ignored, "Last, First" is flipped, and a repeated name is counted once', () => {
