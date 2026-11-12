@@ -1,5 +1,5 @@
 import { icon } from '../icons.js';
-import { getState, subscribe, applyRoster, classById, sortedStudents, bellProblem, addClass, selectClass, updateClass, deleteClass, addStudents, renameStudent, removeStudent } from '../store.js';
+import { getState, subscribe, applyRoster, classById, sortedStudents, bellProblem, addClass, selectClass, updateClass, deleteClass, addStudents, renameStudent, removeStudents, applyRosterEdit } from '../store.js';
 import { escapeHtml, timeLabel, parseTime } from '../format.js';
 import { showTimeHint } from './timeinput.js';
 import { namesFromCsv, downloadCsv } from '../csv.js';
@@ -8,6 +8,7 @@ import { rowsFromXlsx } from '../xlsx.js';
 import { openModal, confirmDialog } from '../modal.js';
 import { openStudentHistory } from './history.js';
 import { KLEIN_PERIODS, periodById, periodMatching } from '../bell.js';
+import { planListEdit, hasChanges } from '../rosterEdit.js';
 
 export function renderClasses(el) {
   el.innerHTML = `
@@ -23,8 +24,24 @@ export function renderClasses(el) {
 
   const bodyEl = el.querySelector('#body');
 
+  // The students ticked in each class, kept here (not saved): { classId: Set of student ids }.
+  const selected = new Map();
+  const picked = (classId) => selected.get(classId) ?? new Set();
+
   function render() {
     const { classes } = getState();
+    // The re-draw would otherwise jump each roster back to the top and drop the keyboard focus.
+    const scrolls = new Map([...bodyEl.querySelectorAll('.roster')].map((r) => [r.dataset.class, r.scrollTop]));
+    const focused = document.activeElement?.closest?.('input[data-select], input[data-select-all]');
+    const focusKey = focused ? [focused.dataset.class, focused.dataset.student ?? ''] : null;
+
+    // Students who are no longer on a roster can't stay selected.
+    for (const c of classes) {
+      const ids = new Set(c.students.map((s) => s.id));
+      const keep = new Set([...picked(c.id)].filter((id) => ids.has(id)));
+      if (keep.size) selected.set(c.id, keep); else selected.delete(c.id);
+    }
+
     bodyEl.innerHTML = classes.length
       ? `<div class="panels">${classes.map((c) => `
           <section class="panel">
@@ -37,10 +54,12 @@ export function renderClasses(el) {
               <button class="btn-link" data-a="edit-class" data-class="${c.id}">${icon('edit')}Edit</button>
               <button class="btn-link" data-a="add-students" data-class="${c.id}">${icon('plus')}Add students</button>
             </div>
-            <div class="roster">
+            ${c.students.length ? rosterBar(c, picked(c.id).size) : ''}
+            <div class="roster" data-class="${c.id}">
               ${c.students.length
                 ? sortedStudents(c).map((s) => `
-                  <div class="list-row">
+                  <div class="list-row${picked(c.id).has(s.id) ? ' selected' : ''}">
+                    <input type="checkbox" class="row-check" data-select data-class="${c.id}" data-student="${s.id}" aria-label="Select ${escapeHtml(s.name)}"${picked(c.id).has(s.id) ? ' checked' : ''}>
                     <span class="list-text"><span class="list-title"><button class="name-link" data-a="history" data-class="${c.id}" data-student="${s.id}">${escapeHtml(s.name)}</button></span></span>
                     <button class="icon-btn" data-a="rename" data-class="${c.id}" data-student="${s.id}" aria-label="Rename ${escapeHtml(s.name)}">${icon('edit')}</button>
                     <button class="icon-btn danger" data-a="remove" data-class="${c.id}" data-student="${s.id}" aria-label="Remove ${escapeHtml(s.name)}">${icon('trash')}</button>
@@ -49,7 +68,31 @@ export function renderClasses(el) {
             </div>
           </section>`).join('')}</div>`
       : '<section class="panel"><div class="panel-empty">No classes yet. Add one to get started.</div></section>';
+
+    for (const roster of bodyEl.querySelectorAll('.roster')) roster.scrollTop = scrolls.get(roster.dataset.class) ?? 0;
+    for (const c of classes) {
+      const all = bodyEl.querySelector(`input[data-select-all][data-class="${c.id}"]`);
+      if (all) all.indeterminate = picked(c.id).size > 0 && picked(c.id).size < c.students.length;
+    }
+    if (focusKey) {
+      const [classId, studentId] = focusKey;
+      bodyEl.querySelector(studentId ? `input[data-select][data-class="${classId}"][data-student="${studentId}"]` : `input[data-select-all][data-class="${classId}"]`)?.focus();
+    }
   }
+
+  // Tick boxes: one student, or everyone in a class.
+  el.querySelector('.page').addEventListener('change', (e) => {
+    const box = e.target;
+    const cls = classById(box.dataset?.class);
+    if (!cls) return;
+    if (box.matches('input[data-select-all]')) selected.set(cls.id, box.checked ? new Set(cls.students.map((s) => s.id)) : new Set());
+    else if (box.matches('input[data-select]')) {
+      const ids = new Set(picked(cls.id));
+      if (box.checked) ids.add(box.dataset.student); else ids.delete(box.dataset.student);
+      selected.set(cls.id, ids);
+    } else return;
+    render();
+  });
 
   el.querySelector('.page').addEventListener('click', async (e) => {
     const t = e.target.closest('button');
@@ -61,6 +104,19 @@ export function renderClasses(el) {
     const student = cls.students.find((s) => s.id === t.dataset.student);
     if (t.dataset.a === 'edit-class') classDialog(cls);
     else if (t.dataset.a === 'add-students') addStudentsDialog(cls);
+    else if (t.dataset.a === 'edit-list') editListDialog(cls);
+    else if (t.dataset.a === 'clear-selection') { selected.delete(cls.id); render(); }
+    else if (t.dataset.a === 'delete-selected') {
+      const ids = [...picked(cls.id)];
+      if (!ids.length) return;
+      const ok = await confirmDialog({
+        title: `Remove ${ids.length} student${ids.length === 1 ? '' : 's'}?`,
+        message: `They’ll be taken off ${cls.name}, along with their attendance in this class.`,
+        confirmLabel: 'Remove',
+        danger: true,
+      });
+      if (ok) { selected.delete(cls.id); removeStudents(cls.id, ids); }
+    }
     else if (t.dataset.a === 'history' && student) openStudentHistory(cls.id, student.id);
     else if (t.dataset.a === 'rename' && student) renameDialog(cls, student);
     else if (t.dataset.a === 'remove' && student) {
@@ -70,12 +126,26 @@ export function renderClasses(el) {
         confirmLabel: 'Remove',
         danger: true,
       });
-      if (ok) removeStudent(cls.id, student.id);
+      if (ok) removeStudents(cls.id, [student.id]);
     }
   });
 
   render();
   return subscribe(render);
+}
+
+// The line above a roster: a Select all box, and while anyone is ticked, how many and the buttons for them.
+function rosterBar(cls, count) {
+  const all = count === cls.students.length;
+  return `
+    <div class="roster-bar">
+      <label class="select-all"><input type="checkbox" data-select-all data-class="${cls.id}"${all ? ' checked' : ''} aria-label="Select all students in ${escapeHtml(cls.name)}"><span>${count ? `${count} selected` : 'Select all'}</span></label>
+      <span class="spacer"></span>
+      ${count
+        ? `<button class="btn-link danger-link" data-a="delete-selected" data-class="${cls.id}">${icon('trash')}Delete selected</button>
+           <button class="btn-link" data-a="clear-selection" data-class="${cls.id}">Clear</button>`
+        : `<button class="btn-link" data-a="edit-list" data-class="${cls.id}">${icon('edit')}Edit list</button>`}
+    </div>`;
 }
 
 // Add a class, or edit one (with a Delete button) when `cls` is given.
@@ -196,6 +266,75 @@ export function nextUnusedPeriod(classes) {
   const names = classes.map((c) => c.name.toLowerCase());
   const used = (p) => names.some((n) => n === p.name.toLowerCase() || n.startsWith(`${p.name.toLowerCase()} `) || (p.id.startsWith('5') && n.startsWith('period 5')));
   return KLEIN_PERIODS.find((p) => !used(p)) ?? null;
+}
+
+// The roster as text, one name per line. A live list under the box says what saving would do, and removing
+// anyone asks first because it erases their attendance in this class.
+function editListDialog(cls) {
+  openModal({
+    title: `Edit list · ${cls.name}`,
+    render(body, close) {
+      const students = sortedStudents(cls);
+      body.innerHTML = `
+        <form class="form" novalidate>
+          <label class="field">
+            <span>Names, one per line</span>
+            <textarea name="names" rows="12" autofocus>${escapeHtml(students.map((s) => s.name).join('\n'))}</textarea>
+          </label>
+          <p class="hint">Change a name to rename that student; their attendance stays. Delete a line to remove a student
+            and their attendance in this class. Add a line to add a student.</p>
+          <ul class="plan-list" id="preview" aria-live="polite"></ul>
+          <div class="modal-actions">
+            <span class="spacer"></span>
+            <button type="button" class="btn-secondary" data-a="cancel">Cancel</button>
+            <button type="submit" class="btn-primary" disabled>Save changes</button>
+          </div>
+        </form>`;
+      const form = body.querySelector('form');
+      const previewEl = form.querySelector('#preview');
+      const save = form.querySelector('button[type=submit]');
+      let plan = planListEdit(students, form.names.value);
+
+      const update = () => {
+        plan = planListEdit(students, form.names.value);
+        const items = [
+          ...plan.renames.map((r) => `<li>Rename: ${escapeHtml(r.from)} → <strong>${escapeHtml(r.to)}</strong></li>`),
+          ...plan.adds.map((n) => `<li>Add: <strong>${escapeHtml(n)}</strong></li>`),
+          ...plan.removes.map((r) => `<li class="removal">Remove: ${escapeHtml(r.name)} and their attendance in this class</li>`),
+          ...plan.duplicates.map((n) => `<li>Written twice, counted once: ${escapeHtml(n)}</li>`),
+        ];
+        previewEl.innerHTML = hasChanges(plan) ? items.join('') : '<li class="muted">No changes yet.</li>';
+        save.disabled = !hasChanges(plan);
+      };
+      form.names.addEventListener('input', update);
+      update();
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!hasChanges(plan)) return;
+        if (plan.removes.length) {
+          const n = plan.removes.length;
+          const ok = await confirmDialog({
+            title: `Remove ${n} student${n === 1 ? '' : 's'}?`,
+            message: `They’ll be taken off ${cls.name}, along with their attendance in this class.`,
+            confirmLabel: 'Remove',
+            danger: true,
+          });
+          if (!ok) return;
+        }
+        applyRosterEdit(cls.id, {
+          renames: plan.renames.map((r) => ({ id: r.id, to: r.to })),
+          adds: plan.adds,
+          removeIds: plan.removes.map((r) => r.id),
+        });
+        close();
+      });
+
+      body.addEventListener('click', (e) => {
+        if (e.target.closest('[data-a="cancel"]')) close();
+      });
+    },
+  });
 }
 
 // Paste names (one per line) or import a CSV, which fills the box for review first.

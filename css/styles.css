@@ -866,3 +866,11 @@ button.list-row:hover { background: var(--surface-2); }
 .empty-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .nav-item.alert { position: relative; }
 .nav-item.alert::after { content: ""; position: absolute; left: 24px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--late); }
+
+/* Roster selection: a bar above the names, and a box on each row. */
+.roster-bar { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+.select-all { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+.row-check, .select-all input { width: 16px; height: 16px; flex: none; margin: 0; accent-color: var(--primary); cursor: pointer; }
+.roster .list-row { gap: 10px; }
+.list-row.selected { background: var(--surface-2); }
+.plan-list .removal { color: var(--absent); }
