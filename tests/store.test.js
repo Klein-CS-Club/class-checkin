@@ -15,6 +15,7 @@ globalThis.localStorage = memoryStorage();
 
 const store = await import('../js/store.js');
 const { atTime, dateKey, addDays } = await import('../js/format.js');
+const { LATEST_UPDATE } = await import('../js/updates.js');
 
 const realNow = Date.now;
 const day = dateKey(new Date());
@@ -516,11 +517,11 @@ test('downloading a backup starts the week over, and only newer check-ins bring 
 });
 
 test('the update log shows once: a new save has seen it, an older one has not, dismissing marks it seen', () => {
-  assert.equal(store.getState().settings.seenUpdate, '2026-11-10');
+  assert.equal(store.getState().settings.seenUpdate, LATEST_UPDATE);
   store.markUpdateSeen('older');
   assert.equal(store.getState().settings.seenUpdate, 'older');
   store.markUpdateSeen();
-  assert.equal(store.getState().settings.seenUpdate, '2026-11-10');
+  assert.equal(store.getState().settings.seenUpdate, LATEST_UPDATE);
 });
 
 // ---------- Roster import ----------
