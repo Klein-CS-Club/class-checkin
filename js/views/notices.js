@@ -1,4 +1,4 @@
-import { getState, backupText, preUpdateBackup, backupReminder, markBackedUp, markUpdateSeen } from '../store.js';
+import { getState, backupText, preUpdateBackup, markBackedUp, markUpdateSeen } from '../store.js';
 import { UPDATES, LATEST_UPDATE } from '../updates.js';
 import { downloadFile } from '../csv.js';
 import { todayKey, escapeHtml } from '../format.js';
@@ -15,19 +15,10 @@ export function downloadPreUpdateBackup() {
   if (text) downloadFile(`class-checkin-before-update-${todayKey()}.json`, text, 'application/json');
 }
 
-// Two plain notes at the top of Attendance (never on the kiosk): a backup reminder after a week, and the
-// newest update-log entry until it is dismissed.
+// A plain note at the top of Attendance (never on the kiosk): the newest update-log entry until it is dismissed.
+// The backup reminder lives in Settings.
 export function noticesHtml() {
   const out = [];
-  const reminder = backupReminder();
-  if (reminder) {
-    out.push(`
-      <div class="notice" role="status">
-        <span>${reminder.never ? 'You haven’t downloaded a backup yet.' : `Your last backup was ${reminder.days} days ago.`}
-          Clearing this browser’s data erases your classes and attendance.</span>
-        <button class="btn-secondary" data-notice="backup">Download backup</button>
-      </div>`);
-  }
   if (getState().settings.seenUpdate !== LATEST_UPDATE) {
     out.push(`
       <div class="notice" role="status">
@@ -43,8 +34,7 @@ export function noticesHtml() {
 // Returns true when the click was one of the notice buttons.
 export function handleNoticeClick(button) {
   const kind = button.dataset.notice;
-  if (kind === 'backup') downloadBackup();
-  else if (kind === 'before') downloadPreUpdateBackup();
+  if (kind === 'before') downloadPreUpdateBackup();
   else if (kind === 'seen') markUpdateSeen();
   return !!kind;
 }

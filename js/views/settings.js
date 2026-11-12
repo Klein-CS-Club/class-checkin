@@ -1,5 +1,5 @@
 import { icon } from '../icons.js';
-import { getState, keepStorage, preUpdateBackup, demoClass, setPin, setRestroomRules, openDemo, loadDemo, resetAll, readBackup, restoreBackup } from '../store.js';
+import { getState, keepStorage, preUpdateBackup, backupReminder, demoClass, setPin, setRestroomRules, openDemo, loadDemo, resetAll, readBackup, restoreBackup } from '../store.js';
 import { confirmDialog } from '../modal.js';
 import { downloadBackup, downloadPreUpdateBackup } from './notices.js';
 import { UPDATES } from '../updates.js';
@@ -7,6 +7,14 @@ import { dayLabel, escapeHtml } from '../format.js';
 
 const SUPPORT_EMAIL = 'kleinhscompsciclub@gmail.com';
 const SUPPORT_HREF = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Class check-in support')}`;
+
+// "Last backup: 9 days ago", and what to do when it has been too long.
+function backupLine() {
+  const at = getState().settings.lastBackupAt;
+  const days = at == null ? null : Math.floor((Date.now() - at) / 86400000);
+  const when = at == null ? 'No backup downloaded yet.' : `Last backup: ${days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`}.`;
+  return backupReminder() ? `${when} It’s time for a new one.` : when;
+}
 
 export function renderSettings(el) {
   const { settings } = getState();
@@ -68,6 +76,7 @@ export function renderSettings(el) {
                 <span class="setting-title">Stored on this device only</span>
                 <span class="setting-sub">A backup saves your classes, rosters, attendance, restroom trips and settings to a file.
                   Clearing this browser’s data erases them, so download a new backup after you change rosters.</span>
+                <span class="setting-sub" id="backup-line">${backupLine()}</span>
                 <span class="setting-sub" id="keep-note"></span>
               </span>
             </div>
@@ -181,6 +190,7 @@ export function renderSettings(el) {
 
   el.querySelector('#backup').addEventListener('click', () => {
     downloadBackup();
+    el.querySelector('#backup-line').textContent = backupLine();
   });
 
   keepStorage().then((kept) => {
