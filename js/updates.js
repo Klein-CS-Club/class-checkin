@@ -3,6 +3,12 @@
 // teacher opens Attendance after loading the new code, a "What's new" note shows once.
 export const UPDATES = [
   {
+    version: '2026-11-12',
+    notes: [
+      'On Classes, tick students to delete several at once, or use Edit list to fix spellings and add or remove names in one go.',
+    ],
+  },
+  {
     version: '2026-11-11',
     notes: [
       'Add class and Edit class have a Klein High period picker (2026–27 bell schedule) that fills in the times.',
