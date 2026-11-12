@@ -20,6 +20,10 @@ export const KLEIN_PERIODS = [
 
 export const periodById = (id) => KLEIN_PERIODS.find((p) => p.id === id) ?? null;
 
+// The period that runs exactly these times ("HH:mm"), or null for a class with its own times.
+export const periodMatching = (startTime, endTime) =>
+  KLEIN_PERIODS.find((p) => p.startTime === startTime && p.endTime === endTime) ?? null;
+
 // What a teacher might type or put in a spreadsheet for a period: "1", "P1", "Period 1", "1st",
 // "Advisory", "5A", "5th B lunch". Returns the period, or null when it isn't one of Klein's.
 // A bare "5" is ambiguous (three lunches), so it matches nothing.
