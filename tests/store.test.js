@@ -570,3 +570,14 @@ test('with no copy, there is no pre-update backup', () => {
   localStorage.removeItem('class-checkin-v1-before-update');
   assert.equal(store.preUpdateBackup(), null);
 });
+
+// ---------- First run ----------
+test('a device with nothing saved starts with no classes; the demo is only loaded on request', async () => {
+  const real = globalThis.localStorage;
+  globalThis.localStorage = memoryStorage();
+  let fresh;
+  try { fresh = await import('../js/store.js?first-run'); } finally { globalThis.localStorage = real; }
+  assert.deepEqual(fresh.getState().classes, []);
+  assert.deepEqual(fresh.getState().checkIns, []);
+  assert.equal(fresh.getState().currentClassId, null);
+});

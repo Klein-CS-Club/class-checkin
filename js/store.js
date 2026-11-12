@@ -76,7 +76,7 @@ function keepCopyBeforeUpdate(raw) {
   } catch { /* storage full or unavailable: the update goes ahead without a copy */ }
 }
 
-// First run starts with demo classes so there's something to try.
+// A device with nothing saved starts empty: no classes. The demo classes are in Settings.
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
@@ -100,7 +100,7 @@ function load() {
       };
     }
   } catch { /* storage unavailable or corrupt: start fresh */ }
-  return { ...initialState(), ...demoData(uid) };
+  return initialState();
 }
 
 let state = load();
