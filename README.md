@@ -34,7 +34,7 @@ The first run loads three demo classes with made-up names and a week of history,
 - **Classes** (`#/classes`): **Add class** opens on a **Klein High period** picker (the 2026–27 bell schedule from `js/bell.js`,
   starting at the first period with no class yet) that fills in the name and times, which stay editable; "Other" leaves them blank. **Import roster** loads every period from one .xlsx or CSV file (first sheet only; the .xlsx is read in the browser with no library)
   (columns Period, optional Course, and Name or First + Last; **Download template** shows the layout). New periods get Klein's times
-  and 5 minutes to be on time, rows for a class you already have add to it, and a bare "5" is skipped because 5th depends on lunch (use 5A, 5B or 5C). Add a class with a **start time**, an optional **end time**, **late after (minutes)**
+  and 5 minutes to be on time, rows for a class you already have add to it, and a bare "5" is skipped because 5th depends on lunch (use 5A, 5B or 5C). A school export with **Last Name, First Name, Shared Classes** works without changes: each cell like `6 ROBOTICS 1111 / 01` gives the period and course (the course code and section are dropped, a student in two classes has them separated by a comma, and `3-4` is the two-period block, 9:03 to 10:45). New classes are added in order of the school day. Add a class with a **start time**, an optional **end time**, **late after (minutes)**
   and an optional **absent after (minutes)**, then add students. The start and end times are plain text
   boxes: `8`, `8:05`, `2:30pm` and `14:30` all work, and a line under each box shows how it was read
   (with no am or pm, 7 to 11 mean morning and 1 to 6 mean afternoon). The end time is only used by the
