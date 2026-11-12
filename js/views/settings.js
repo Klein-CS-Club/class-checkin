@@ -1,5 +1,5 @@
 import { icon } from '../icons.js';
-import { getState, keepStorage, preUpdateBackup, setPin, setRestroomRules, openDemo, loadDemo, resetAll, readBackup, restoreBackup } from '../store.js';
+import { getState, keepStorage, preUpdateBackup, demoClass, setPin, setRestroomRules, openDemo, loadDemo, resetAll, readBackup, restoreBackup } from '../store.js';
 import { confirmDialog } from '../modal.js';
 import { downloadBackup, downloadPreUpdateBackup } from './notices.js';
 import { UPDATES } from '../updates.js';
@@ -237,6 +237,13 @@ export function renderSettings(el) {
 
   el.querySelector('.settings').addEventListener('click', async (e) => {
     if (e.target.closest('[data-p7]')) {
+      // Opening it again just goes back to the class that is already there; only the first time adds a class.
+      const ok = demoClass() || await confirmDialog({
+        title: 'Open the Period 7 demo?',
+        message: 'This adds a made-up Period 7 with a clock you set yourself. Your classes and records are not touched.',
+        confirmLabel: 'Open demo',
+      });
+      if (!ok) return;
       openDemo();
       location.hash = '#/restroom';
       return;
@@ -248,10 +255,11 @@ export function renderSettings(el) {
     const ok = !hasData || await confirmDialog({
       title: demo ? 'Load demo classes?' : 'Erase everything?',
       message: demo
-        ? 'Your classes, rosters and attendance on this device will be replaced. This can’t be undone.'
+        ? 'Your classes, rosters and attendance on this device will be replaced with made-up demo classes. This can’t be undone, so download a backup first. Restore backup in Settings puts it back.'
         : 'Every class, student and check-in on this device will be erased. This can’t be undone.',
       confirmLabel: demo ? 'Load demo' : 'Erase everything',
       danger: true,
+      extra: { label: 'Download backup first', doneLabel: 'Backup downloaded', onClick: downloadBackup },
     });
     if (!ok) return;
     if (demo) loadDemo();
