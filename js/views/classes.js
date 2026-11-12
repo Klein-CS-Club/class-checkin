@@ -7,7 +7,7 @@ import { rosterRows, rosterRowsFrom, planRoster, ROSTER_TEMPLATE } from '../rost
 import { rowsFromXlsx } from '../xlsx.js';
 import { openModal, confirmDialog } from '../modal.js';
 import { openStudentHistory } from './history.js';
-import { KLEIN_PERIODS, periodById } from '../bell.js';
+import { KLEIN_PERIODS, periodById, periodMatching } from '../bell.js';
 
 export function renderClasses(el) {
   el.innerHTML = `
@@ -81,7 +81,8 @@ export function renderClasses(el) {
 // Add a class, or edit one (with a Delete button) when `cls` is given.
 export function classDialog(cls) {
   // Adding a class starts on the first Klein period that has no class yet, so the usual case is just Add.
-  const nextPeriod = cls ? null : nextUnusedPeriod(getState().classes);
+  // Editing starts on the period the class already runs on, or "Other" when it has its own times.
+  const nextPeriod = cls ? periodMatching(cls.startTime, cls.endTime) : nextUnusedPeriod(getState().classes);
   const endValue = cls ? cls.endTime : nextPeriod?.endTime;
   openModal({
     title: cls ? 'Edit class' : 'Add class',
@@ -89,14 +90,13 @@ export function classDialog(cls) {
     render(body, close) {
       body.innerHTML = `
         <form class="form" novalidate>
-          ${cls ? '' : `
           <label class="field">
             <span>Klein High period</span>
             <select name="period">
               ${KLEIN_PERIODS.map((p) => `<option value="${p.id}"${p.id === nextPeriod?.id ? ' selected' : ''}>${escapeHtml(p.name)} · ${timeLabel(p.startTime)}–${timeLabel(p.endTime)}</option>`).join('')}
               <option value=""${nextPeriod ? '' : ' selected'}>Other (type the times)</option>
             </select>
-          </label>`}
+          </label>
           <label class="field">
             <span>Class name</span>
             <input name="name" type="text" maxlength="60" autocomplete="off" placeholder="Period 1 · English 9" value="${escapeHtml(cls?.name ?? nextPeriod?.name ?? '')}" autofocus>
@@ -130,16 +130,26 @@ export function classDialog(cls) {
         </form>`;
       const form = body.querySelector('form');
       const errorEl = form.querySelector('.field-error');
-      // Picking a period fills the name and times (still editable); "Other" leaves them as they are.
-      form.period?.addEventListener('change', () => {
+      // Picking a period fills the times (still editable). When adding, it also fills the name, but only while the
+      // name is empty or still the last period's default, so a name she typed stays. "Other" leaves everything alone.
+      let shown = nextPeriod;
+      form.period.addEventListener('change', () => {
         const p = periodById(form.period.value);
         if (!p) return;
-        form.name.value = p.name;
+        if (!cls && (!form.name.value.trim() || form.name.value === shown?.name)) form.name.value = p.name;
+        shown = p;
         form.startTime.value = timeLabel(p.startTime);
         form.endTime.value = timeLabel(p.endTime);
         form.startTime.dispatchEvent(new Event('input'));
         form.endTime.dispatchEvent(new Event('input'));
       });
+      // Typing different times moves the picker to the period they match, or to "Other".
+      const syncPicker = () => {
+        const end = form.endTime.value.trim();
+        form.period.value = periodMatching(parseTime(form.startTime.value), end === '' ? null : parseTime(end))?.id ?? '';
+      };
+      form.startTime.addEventListener('input', syncPicker);
+      form.endTime.addEventListener('input', syncPicker);
       showTimeHint(form.startTime, form.querySelector('#start-hint'));
       showTimeHint(form.endTime, form.querySelector('#end-hint'), { label: 'Ends at', optional: true });
 
