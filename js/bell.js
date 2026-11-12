@@ -14,6 +14,8 @@ export const KLEIN_PERIODS = [
   { id: '5c', name: 'Period 5 · C lunch', startTime: '11:28', endTime: '12:22' },
   { id: '6', name: 'Period 6', startTime: '12:53', endTime: '13:41' },
   { id: '7', name: 'Period 7', startTime: '13:47', endTime: '14:35' },
+  // A two-period block (the school lists it as "3-4"): from the start of 3rd to the end of 4th.
+  { id: '34', name: 'Period 3-4', startTime: '09:03', endTime: '10:45' },
 ];
 
 export const periodById = (id) => KLEIN_PERIODS.find((p) => p.id === id) ?? null;
@@ -22,6 +24,7 @@ export const periodById = (id) => KLEIN_PERIODS.find((p) => p.id === id) ?? null
 // "Advisory", "5A", "5th B lunch". Returns the period, or null when it isn't one of Klein's.
 // A bare "5" is ambiguous (three lunches), so it matches nothing.
 export function periodFromText(text) {
+  if (/^(?:p|per|period)?\s*3\s*[-–/]\s*4$/i.test(String(text).trim())) return periodById('34');
   const t = String(text).trim().toLowerCase().replace(/[·.,_-]/g, ' ').replace(/\s+/g, ' ');
   if (!t) return null;
   if (/^adv(isory)?$/.test(t)) return periodById('adv');

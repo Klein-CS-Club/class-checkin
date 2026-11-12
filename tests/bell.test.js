@@ -4,7 +4,7 @@ import { KLEIN_PERIODS, periodFromText } from '../js/bell.js';
 
 test('every Klein period starts before it ends, and the day runs in order', () => {
   for (const p of KLEIN_PERIODS) assert.ok(p.startTime < p.endTime, p.name);
-  const order = KLEIN_PERIODS.filter((p) => !['5b', '5c'].includes(p.id));
+  const order = KLEIN_PERIODS.filter((p) => !['5b', '5c', '34'].includes(p.id));
   for (let i = 1; i < order.length; i += 1) assert.ok(order[i - 1].endTime <= order[i].startTime, order[i].name);
 });
 
@@ -21,4 +21,11 @@ test('period text from a spreadsheet finds the right period', () => {
 
 test('a bare 5, a period that does not exist, or text that is not a period matches nothing', () => {
   for (const text of ['5', '8', '0', '', 'Biology', '1a']) assert.equal(periodFromText(text), null, text);
+});
+
+test('the 3-4 block is its own period, from the start of 3rd to the end of 4th', () => {
+  for (const text of ['3-4', 'Period 3-4', '3 - 4', '3/4']) assert.equal(periodFromText(text)?.id, '34', text);
+  const block = periodFromText('3-4');
+  assert.equal(block.startTime, periodFromText('3').startTime);
+  assert.equal(block.endTime, periodFromText('4').endTime);
 });
