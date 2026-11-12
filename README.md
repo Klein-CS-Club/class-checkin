@@ -23,7 +23,7 @@ the latest CSS and JS. With plain `python3 -m http.server`, the browser can mix 
 you hard reload (Cmd+Shift+R). For another port, run `python3 serve.py 8140`. To use a tablet on the same Wi-Fi, open `http://<this computer's IP>:8130` on the tablet.
 Data lives in that tablet's browser.
 
-The first run loads three demo classes with made-up names and a week of history, including some restroom trips.
+A new device starts empty: the Attendance page says "No classes yet" with **Import roster file** and **Add a class** buttons. For a look around, Settings → **Load demo classes** adds three made-up classes with a week of history, including some restroom trips.
 
 ## How it works
 
@@ -31,8 +31,8 @@ The first run loads three demo classes with made-up names and a week of history,
   today ("14/18"). Picking a period opens its attendance, and **Add class** adds one. The sidebar
   button at the top collapses it to a 64px icon rail (periods show as number tiles) and opens it
   again; the choice is remembered. Phones always get the rail.
-- **Classes** (`#/classes`): **Add class** opens on a **Klein High period** picker (the 2026–27 bell schedule from `js/bell.js`,
-  starting at the first period with no class yet) that fills in the name and times, which stay editable; "Other" leaves them blank. **Import roster** loads every period from one .xlsx or CSV file (first sheet only; the .xlsx is read in the browser with no library)
+- **Classes** (`#/classes`): **Add class** and **Edit class** have a **Klein High period** picker (the 2026–27 bell schedule from `js/bell.js`).
+  Add opens on the first period with no class yet and fills in the times, and the name while it is empty or still the last period's default; Edit opens on the class's period (or "Other" for its own times) and only ever changes the times. The time boxes stay editable, and typing different times moves the picker to the period they match or to "Other". **Import roster** loads every period from one .xlsx or CSV file (first sheet only; the .xlsx is read in the browser with no library)
   (columns Period, optional Course, and Name or First + Last; **Download template** shows the layout). New periods get Klein's times
   and 5 minutes to be on time, rows for a class you already have add to it, and a bare "5" is skipped because 5th depends on lunch (use 5A, 5B or 5C). A school export with **Last Name, First Name, Shared Classes** works without changes: each cell like `6 ROBOTICS 1111 / 01` gives the period and course (the course code and section are dropped, a student in two classes has them separated by a comma, and `3-4` is the two-period block, 9:03 to 10:45). New classes are added in order of the school day. Add a class with a **start time**, an optional **end time**, **late after (minutes)**
   and an optional **absent after (minutes)**, then add students. The start and end times are plain text
@@ -102,12 +102,13 @@ The first run loads three demo classes with made-up names and a week of history,
   the name moving into the Waitlist, or the Session card starting or ending, is the answer.
 - **Teacher** (top right of the kiosk) asks for the PIN to leave. The default PIN is **1234**, and you can
   change it in Settings. It only stops casual tapping. It isn't real security.
-- **Keeping the data**: the app asks the browser not to clear its storage (`navigator.storage.persist()`; the browser decides, with no prompt) and Settings says whether it agreed. After a week without a backup, and some check-ins since, Attendance shows a plain note with a **Download backup** button. **Updates** in Settings lists the update log (`js/updates.js`); add an entry there with a new version when you ship something, and a "What's new" note shows once on Attendance after the teacher reloads. The app makes no network requests, so it can't tell that a new version exists: **Reload to get the latest** is a manual button.
+- **Keeping the data**: the app asks the browser not to clear its storage (`navigator.storage.persist()`; the browser decides, with no prompt) and Settings says whether it agreed. Settings → Data says when the last backup was, and after a week without one (with check-ins since) it says it is time for a new one and a small dot shows on Settings in the sidebar. Attendance carries no backup note. **Updates** in Settings lists the update log (`js/updates.js`); add an entry there with a new version when you ship something, and a "What's new" note shows once on Attendance after the teacher reloads. The app makes no network requests, so it can't tell that a new version exists: **Reload to get the latest** is a manual button.
 - **Before an update**: the first time a new version opens the data (the version is `LATEST_UPDATE` in `js/updates.js`, so add an entry for each release), the app copies the saved data exactly as it was to `class-checkin-v1-before-update` in the same browser, before anything runs on it. One copy, replaced by the next update. The "What's new" note and Settings → Data offer it as a normal backup file that Restore accepts. It protects against an upgrade bug, not against clearing the browser's data, and the app can't make it before it knows an update exists, so still ask her for a fresh backup before you push.
 - **Backup** (Settings): **Download backup** saves classes, rosters, attendance, restroom trips and
   settings as a JSON file, and **Restore** loads one back, replacing what's on the device. Clearing the
   browser's data erases everything, so download a new backup after changing rosters. Backups also move
   data to a new device or web address. Older backups still restore.
+- **Demo warnings**: Load demo classes and Erase all data ask first (when there is data) and have a **Download backup first** button inside the dialog, which also counts as a backup. Opening the Period 7 demo asks once, when it is about to add its class.
 - **Period 7 demo** (Settings → Open Period 7 demo): adds a made-up class that runs 2:00 to 3:00 PM, with a
   clock that starts at the time you press and then keeps running (1:59, 2:00, 2:05, 2:06, 2:10, 2:15, 2:50, 3:00 or any
   other). Use it to try the opening and closing blocks, waitlist, capacity, overrides and late arrivals
