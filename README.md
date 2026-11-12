@@ -40,6 +40,12 @@ A new device starts empty: the Attendance page says "No classes yet" with **Impo
   (with no am or pm, 7 to 11 mean morning and 1 to 6 mean afternoon). The end time is only used by the
   restroom rule below; leave it empty and nothing else changes. You can paste names one per line, type a single name, or
   import a CSV. "Last, First" is flipped to "First Last", and names already on the roster are skipped.
+  Each name on a roster has a **checkbox**; the bar above the names has **Select all**, and while anyone is ticked it shows how many and
+  **Delete selected** (it asks first and says the students' attendance in that class goes too) and **Clear**. The pencil and trash icons on a row still rename or remove one student.
+  **Edit list** (when nothing is ticked) turns the roster into a text box, one name per line, with a live list under it of what saving will do:
+  **Rename** (a line changed by a few letters, such as a spelling fix, or only by case or accents, keeps the student's attendance), **Add**
+  (a new line joins today) and **Remove** (a deleted line, or a name that is nothing like any old one, in red; it asks before it erases anything).
+  A different name is never paired with an old one, so one student's attendance can't move to another. Ticks are not saved and go away when you leave the page.
   Times use the device's clock.
 - **Attendance** (`#/attendance`): shows the period picked in the sidebar. Step through days with ‹ ›. Statuses are worked out from check-in times:
   **Present** at or before the late cutoff (start time plus the late-after minutes), **Late** after it,
