@@ -187,16 +187,32 @@ export function renameStudent(classId, studentId, name) {
 }
 
 // Removes the student and their attendance in this class.
-export function removeStudent(classId, studentId) {
+export const removeStudent = (classId, studentId) => removeStudents(classId, [studentId]);
+
+// Removes several students and their attendance in this class, as one save.
+export const removeStudents = (classId, studentIds) => applyRosterEdit(classId, { removeIds: studentIds });
+
+// The changes from Edit list (js/rosterEdit.js), as one save: renames keep the student's attendance and trips,
+// removals erase them, and added names join today. Names already on the roster are not added twice.
+export function applyRosterEdit(classId, { renames = [], adds = [], removeIds = [] }) {
   const cls = classById(classId);
+  if (!cls) return;
+  const gone = new Set(removeIds);
+  const newName = new Map(renames.map((r) => [r.id, r.to]));
+  const kept = cls.students.filter((s) => !gone.has(s.id)).map((s) => (newName.has(s.id) ? { ...s, name: newName.get(s.id) } : s));
+  const added = [];
+  for (const raw of adds) {
+    const name = tidyName(raw);
+    if (name && ![...kept, ...added].some((s) => sameName(s.name, name))) added.push({ id: uid(), name, addedOn: todayFor(cls) });
+  }
   commit({
     ...state,
-    classes: state.classes.map((c) => (c.id === classId ? { ...c, students: cls.students.filter((s) => s.id !== studentId) } : c)),
-    checkIns: state.checkIns.filter((x) => !(x.classId === classId && x.studentId === studentId)),
-    trips: state.trips.filter((t) => t.studentId !== studentId),
-    queue: state.queue.filter((q) => q.studentId !== studentId),
+    classes: state.classes.map((c) => (c.id === classId ? { ...c, students: [...kept, ...added] } : c)),
+    checkIns: state.checkIns.filter((x) => !(x.classId === classId && gone.has(x.studentId))),
+    trips: state.trips.filter((t) => !gone.has(t.studentId)),
+    queue: state.queue.filter((q) => !gone.has(q.studentId)),
     overrides: Object.fromEntries(
-      Object.entries(state.overrides).filter(([k]) => !(k.startsWith(`${classId}|`) && k.endsWith(`|${studentId}`)))),
+      Object.entries(state.overrides).filter(([k]) => !(k.startsWith(`${classId}|`) && gone.has(k.split('|')[2])))),
   });
 }
 
