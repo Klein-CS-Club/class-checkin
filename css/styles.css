@@ -874,3 +874,4 @@ button.list-row:hover { background: var(--surface-2); }
 .roster .list-row { gap: 10px; }
 .list-row.selected { background: var(--surface-2); }
 .plan-list .removal { color: var(--absent); }
+.icon-btn:disabled { opacity: .35; cursor: default; pointer-events: none; }

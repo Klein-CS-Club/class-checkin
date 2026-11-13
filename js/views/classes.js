@@ -1,5 +1,5 @@
 import { icon } from '../icons.js';
-import { getState, subscribe, applyRoster, classById, sortedStudents, bellProblem, addClass, selectClass, updateClass, deleteClass, addStudents, renameStudent, removeStudents, applyRosterEdit } from '../store.js';
+import { getState, subscribe, applyRoster, classById, sortedStudents, bellProblem, addClass, selectClass, updateClass, deleteClass, addStudents, renameStudent, removeStudents, applyRosterEdit, moveClass } from '../store.js';
 import { escapeHtml, timeLabel, parseTime } from '../format.js';
 import { showTimeHint } from './timeinput.js';
 import { namesFromCsv, downloadCsv } from '../csv.js';
@@ -43,7 +43,7 @@ export function renderClasses(el) {
     }
 
     bodyEl.innerHTML = classes.length
-      ? `<div class="panels">${classes.map((c) => `
+      ? `<div class="panels">${classes.map((c, i) => `
           <section class="panel">
             <div class="panel-head">
               <div>
@@ -51,6 +51,8 @@ export function renderClasses(el) {
                 <div class="stat-sub">${c.students.length} student${c.students.length === 1 ? '' : 's'} · ${escapeHtml(timeLabel(c.startTime))}${c.endTime ? `–${escapeHtml(timeLabel(c.endTime))}` : ''} · Late after ${c.lateMinutes} min${c.absentMinutes ? ` · Absent after ${c.absentMinutes} min` : ''}</div>
               </div>
               <span class="spacer"></span>
+              <button class="icon-btn" data-a="move-up" data-class="${c.id}" aria-label="Move ${escapeHtml(c.name)} up"${i === 0 ? ' disabled' : ''}>${icon('chevronUp')}</button>
+              <button class="icon-btn" data-a="move-down" data-class="${c.id}" aria-label="Move ${escapeHtml(c.name)} down"${i === classes.length - 1 ? ' disabled' : ''}>${icon('chevronDown')}</button>
               <button class="btn-link" data-a="edit-class" data-class="${c.id}">${icon('edit')}Edit</button>
               <button class="btn-link" data-a="add-students" data-class="${c.id}">${icon('plus')}Add students</button>
             </div>
@@ -104,6 +106,13 @@ export function renderClasses(el) {
     const student = cls.students.find((s) => s.id === t.dataset.student);
     if (t.dataset.a === 'edit-class') classDialog(cls);
     else if (t.dataset.a === 'add-students') addStudentsDialog(cls);
+    else if (t.dataset.a === 'move-up' || t.dataset.a === 'move-down') {
+      moveClass(cls.id, t.dataset.a === 'move-up' ? -1 : 1);
+      // The page was redrawn: keep the keyboard on this class, on the other arrow if this one has reached the end.
+      const mine = (a) => bodyEl.querySelector(`button[data-a="${a}"][data-class="${cls.id}"]`);
+      const same = mine(t.dataset.a);
+      (same && !same.disabled ? same : mine(t.dataset.a === 'move-up' ? 'move-down' : 'move-up'))?.focus();
+    }
     else if (t.dataset.a === 'edit-list') editListDialog(cls);
     else if (t.dataset.a === 'clear-selection') { selected.delete(cls.id); render(); }
     else if (t.dataset.a === 'delete-selected') {
