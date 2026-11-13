@@ -111,13 +111,15 @@ export function renderSettings(el) {
         <section class="settings-section">
           <h2 class="settings-label">Updates</h2>
           <div class="settings-main">
-            ${UPDATES.map((u) => `
-            <div class="setting-row">
-              <span class="setting-text">
+            ${UPDATES.map((u, i) => `
+            <details class="update"${i === 0 ? ' open' : ''}>
+              <summary>
+                <span class="update-chevron" aria-hidden="true">${icon('chevronRight')}</span>
                 <span class="setting-title">${escapeHtml(dayLabel(u.version))}</span>
-                ${u.notes.map((n) => `<span class="setting-sub">${escapeHtml(n)}</span>`).join('')}
-              </span>
-            </div>`).join('')}
+                <span class="setting-sub">${i === 0 ? 'Latest' : `${u.notes.length} change${u.notes.length === 1 ? '' : 's'}`}</span>
+              </summary>
+              <div class="update-notes">${u.notes.map((n) => `<p>${escapeHtml(n)}</p>`).join('')}</div>
+            </details>`).join('')}
             <div class="settings-foot settings-foot-start">
               <button class="btn-secondary" id="reload">Reload to get the latest</button>
               <span class="setting-sub">Your classes and attendance stay. This only reloads the page.</span>

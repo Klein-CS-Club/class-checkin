@@ -875,3 +875,14 @@ button.list-row:hover { background: var(--surface-2); }
 .list-row.selected { background: var(--surface-2); }
 .plan-list .removal { color: var(--absent); }
 .icon-btn:disabled { opacity: .35; cursor: default; pointer-events: none; }
+
+/* Settings → Updates: the newest entry open, older ones folded. */
+.update { border-bottom: 1px solid var(--border); }
+.update summary { display: flex; align-items: center; gap: 10px; padding: 14px 20px; cursor: pointer; list-style: none; }
+.update summary::-webkit-details-marker { display: none; }
+.update summary:hover { background: var(--surface-2); }
+.update summary:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
+.update-chevron { display: grid; color: var(--muted); }
+.update[open] .update-chevron { transform: rotate(90deg); }
+.update-notes { display: grid; gap: 6px; padding: 0 20px 16px 46px; }
+.update-notes p { margin: 0; color: var(--text-2); font-size: 13px; }
