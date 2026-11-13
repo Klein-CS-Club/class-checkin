@@ -3,6 +3,13 @@
 // teacher opens Attendance after loading the new code, a "What's new" note shows once.
 export const UPDATES = [
   {
+    version: '2026-11-13',
+    notes: [
+      'On Classes, move a class up or down with the arrows. The sidebar follows the same order.',
+      'Class names made for you use a hyphen (Period 3 - Biology) instead of a dot that is hard to type.',
+    ],
+  },
+  {
     version: '2026-11-12',
     notes: [
       'On Classes, tick students to delete several at once, or use Edit list to fix spellings and add or remove names in one go.',
