@@ -614,3 +614,19 @@ test('applyRosterEdit renames keep attendance, adds join today, removals erase',
   assert.equal(store.getState().checkIns.filter((x) => x.studentId === bob).length, 1);
   assert.equal(store.getState().checkIns.some((x) => x.studentId === cy), false);
 });
+
+// ---------- Class order ----------
+test('moveClass swaps a class with its neighbour and stops at the ends', () => {
+  const second = store.addClass('Period 2', '08:09', 5);
+  const third = store.addClass('Period 3', '09:03', 5);
+  const order = () => store.getState().classes.map((c) => c.name);
+  assert.deepEqual(order(), ['Period 1', 'Period 2', 'Period 3']);
+  store.moveClass(third, -1);
+  assert.deepEqual(order(), ['Period 1', 'Period 3', 'Period 2']);
+  store.moveClass(classId, -1); // already first
+  store.moveClass(second, 1); // already last
+  assert.deepEqual(order(), ['Period 1', 'Period 3', 'Period 2']);
+  store.moveClass(classId, 1);
+  assert.deepEqual(order(), ['Period 3', 'Period 1', 'Period 2']);
+  assert.equal(store.classById(classId).students.length, 3); // nothing else about the class changed
+});

@@ -137,6 +137,17 @@ export function addClass(name, startTime, lateMinutes, absentMinutes = null, end
   return cls.id;
 }
 
+// Moves a class one place earlier (delta -1) or later (+1) in the list the sidebar and Classes page show.
+// Does nothing at either end.
+export function moveClass(id, delta) {
+  const at = state.classes.findIndex((c) => c.id === id);
+  const to = at + delta;
+  if (at < 0 || to < 0 || to >= state.classes.length) return;
+  const classes = [...state.classes];
+  [classes[at], classes[to]] = [classes[to], classes[at]];
+  commit({ ...state, classes });
+}
+
 export function updateClass(id, patch) {
   commit({ ...state, classes: state.classes.map((c) => (c.id === id ? { ...c, ...patch } : c)) });
 }
