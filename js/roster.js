@@ -82,7 +82,7 @@ export function planRoster(rows, classes) {
     const existing = classes.find((c) => c.name.toLowerCase() === wanted || c.name.toLowerCase().startsWith(`${wanted} `));
     // "Advisory 10th Grade" already says the period, so it isn't written twice.
     const named = !row.course ? period.name
-      : row.course.toLowerCase().startsWith(wanted) ? row.course : `${period.name} · ${row.course}`;
+      : row.course.toLowerCase().startsWith(wanted) ? row.course : `${period.name} - ${row.course}`;
     const name = existing?.name ?? named;
     if (!groups.has(period.id)) {
       groups.set(period.id, {

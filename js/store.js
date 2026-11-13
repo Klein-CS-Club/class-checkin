@@ -540,7 +540,7 @@ export function openDemo() {
   }
   const cls = {
     id: uid(),
-    name: 'Period 7 · DEMO',
+    name: 'Period 7 - DEMO',
     demo: true,
     startTime: '14:00',
     endTime: '15:00',

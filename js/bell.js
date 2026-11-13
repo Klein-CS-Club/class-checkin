@@ -9,9 +9,9 @@ export const KLEIN_PERIODS = [
   { id: '3', name: 'Period 3', startTime: '09:03', endTime: '09:51' },
   { id: '4', name: 'Period 4', startTime: '09:57', endTime: '10:45' },
   { id: 'adv', name: 'Advisory', startTime: '10:51', endTime: '11:22' },
-  { id: '5a', name: 'Period 5 · A lunch', startTime: '11:52', endTime: '12:47' },
-  { id: '5b', name: 'Period 5 · B lunch', startTime: '11:28', endTime: '12:47' },
-  { id: '5c', name: 'Period 5 · C lunch', startTime: '11:28', endTime: '12:22' },
+  { id: '5a', name: 'Period 5 - A lunch', startTime: '11:52', endTime: '12:47' },
+  { id: '5b', name: 'Period 5 - B lunch', startTime: '11:28', endTime: '12:47' },
+  { id: '5c', name: 'Period 5 - C lunch', startTime: '11:28', endTime: '12:22' },
   { id: '6', name: 'Period 6', startTime: '12:53', endTime: '13:41' },
   { id: '7', name: 'Period 7', startTime: '13:47', endTime: '14:35' },
   // A two-period block (the school lists it as "3-4"): from the start of 3rd to the end of 4th.

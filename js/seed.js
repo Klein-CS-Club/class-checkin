@@ -6,7 +6,7 @@ const LATE_MINUTES = 5;
 
 const CLASSES = [
   {
-    name: 'Period 1 · English 9',
+    name: 'Period 1 - English 9',
     startTime: '07:15',
     endTime: '08:03',
     students: [
@@ -16,7 +16,7 @@ const CLASSES = [
     ],
   },
   {
-    name: 'Period 2 · English 10',
+    name: 'Period 2 - English 10',
     startTime: '08:09',
     endTime: '08:57',
     students: [
@@ -26,7 +26,7 @@ const CLASSES = [
     ],
   },
   {
-    name: 'Period 4 · Creative Writing',
+    name: 'Period 4 - Creative Writing',
     startTime: '09:57',
     endTime: '10:45',
     students: [

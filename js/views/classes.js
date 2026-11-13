@@ -169,7 +169,7 @@ export function classDialog(cls) {
           </label>
           <label class="field">
             <span>Class name</span>
-            <input name="name" type="text" maxlength="60" autocomplete="off" placeholder="Period 1 · English 9" value="${escapeHtml(cls?.name ?? nextPeriod?.name ?? '')}" autofocus>
+            <input name="name" type="text" maxlength="60" autocomplete="off" placeholder="Period 1 - English 9" value="${escapeHtml(cls?.name ?? nextPeriod?.name ?? '')}" autofocus>
           </label>
           <label class="field">
             <span>Start time</span>

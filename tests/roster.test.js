@@ -8,7 +8,7 @@ test('the template is a valid roster file', () => {
   assert.equal(rows.length, 4);
   const { groups, skipped } = planRoster(rows, []);
   assert.deepEqual(skipped, []);
-  assert.deepEqual(groups.map((g) => g.name), ['Period 1 · English 9', 'Period 2 · English 10', 'Period 5 · B lunch · Creative Writing']);
+  assert.deepEqual(groups.map((g) => g.name), ['Period 1 - English 9', 'Period 2 - English 10', 'Period 5 - B lunch - Creative Writing']);
 });
 
 test('First and Last columns work, and a file without Period is explained', () => {
@@ -18,7 +18,7 @@ test('First and Last columns work, and a file without Period is explained', () =
 });
 
 test('rows for a class already on the device go into it; new periods get Klein times', () => {
-  const classes = [{ id: 'c1', name: 'Period 1 · English 9' }];
+  const classes = [{ id: 'c1', name: 'Period 1 - English 9' }];
   const { rows } = rosterRows('Period,Name\n1,Ann Adams\nperiod 1,Bob Brown\n4,Cy Clark\n');
   const { groups } = planRoster(rows, classes);
   assert.equal(groups[0].existingId, 'c1');
@@ -60,16 +60,16 @@ test('Last Name, First Name and Shared Classes make one row per student per clas
   assert.deepEqual(rows.map((r) => [r.period, r.name]), [['1', 'Ann Adams'], ['2', 'Bob Brown'], ['Advisory', 'Bob Brown']]);
   const { groups, skipped } = planRoster(rows, []);
   assert.deepEqual(skipped, []);
-  assert.deepEqual(groups.map((g) => g.name), ['Period 1 · Economics', 'Period 2 · Economics', 'Advisory 10th Grade']);
+  assert.deepEqual(groups.map((g) => g.name), ['Period 1 - Economics', 'Period 2 - Economics', 'Advisory 10th Grade']);
 });
 
 test('the 3-4 block becomes one class and is not mistaken for Period 3', () => {
   const { rows } = rosterRowsFrom([['Last Name', 'First Name', 'Shared Classes'], ['Cole', 'Cy', '3-4 DESIGN LAB 2222 / 01']]);
-  const { groups } = planRoster(rows, [{ id: 'c3', name: 'Period 3 · Art' }]);
+  const { groups } = planRoster(rows, [{ id: 'c3', name: 'Period 3 - Art' }]);
   assert.equal(groups[0].existingId, null);
-  assert.equal(groups[0].name, 'Period 3-4 · Design Lab');
+  assert.equal(groups[0].name, 'Period 3-4 - Design Lab');
   assert.equal(groups[0].startTime, '09:03');
   assert.equal(groups[0].endTime, '10:45');
-  const again = planRoster(rows, [{ id: 'c34', name: 'Period 3-4 · Design Lab' }]);
+  const again = planRoster(rows, [{ id: 'c34', name: 'Period 3-4 - Design Lab' }]);
   assert.equal(again.groups[0].existingId, 'c34');
 });

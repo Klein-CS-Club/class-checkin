@@ -16,7 +16,8 @@ test('period text from a spreadsheet finds the right period', () => {
   assert.equal(periodFromText('Advisory')?.id, 'adv');
   assert.equal(periodFromText('5B')?.id, '5b');
   assert.equal(periodFromText('5th C lunch')?.id, '5c');
-  assert.equal(periodFromText('Period 5 · A lunch')?.id, '5a');
+  assert.equal(periodFromText('Period 5 - A lunch')?.id, '5a');
+  assert.equal(periodFromText('Period 5 · A lunch')?.id, '5a'); // names saved before the hyphen still read
 });
 
 test('a bare 5, a period that does not exist, or text that is not a period matches nothing', () => {

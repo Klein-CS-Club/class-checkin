@@ -528,10 +528,10 @@ test('the update log shows once: a new save has seen it, an older one has not, d
 test('applyRoster makes new classes with their times and skips names already there', () => {
   const result = store.applyRoster([
     { name: 'Period 1', existingId: classId, names: ['Ann Adams', 'Dee Davis'], startTime: '07:15', endTime: '08:03' },
-    { name: 'Period 3 · Art', existingId: null, names: ['Eli Evans', 'Fay Ford'], startTime: '09:03', endTime: '09:51' },
+    { name: 'Period 3 - Art', existingId: null, names: ['Eli Evans', 'Fay Ford'], startTime: '09:03', endTime: '09:51' },
   ]);
   assert.deepEqual(result, { classesAdded: 1, studentsAdded: 3 });
-  const art = store.getState().classes.find((c) => c.name === 'Period 3 · Art');
+  const art = store.getState().classes.find((c) => c.name === 'Period 3 - Art');
   assert.equal(art.startTime, '09:03');
   assert.equal(art.endTime, '09:51');
   assert.equal(art.lateMinutes, 5);

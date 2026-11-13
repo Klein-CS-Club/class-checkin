@@ -57,7 +57,7 @@ test('stored (uncompressed) entries and a missing workbook.xml still read sheet1
 test('a sheet from Excel goes through the roster planner', async () => {
   const { rows } = rosterRowsFrom(await rowsFromXlsx(zip(book)));
   const { groups } = planRoster(rows, []);
-  assert.deepEqual(groups.map((g) => [g.name, g.names]), [['Period 1', ['Zoë Bennett']], ['Period 5 · B lunch', ['Ann & Co']]]);
+  assert.deepEqual(groups.map((g) => [g.name, g.names]), [['Period 1', ['Zoë Bennett']], ['Period 5 - B lunch', ['Ann & Co']]]);
 });
 
 test('something that is not an .xlsx gets a plain message', async () => {
