@@ -5,14 +5,15 @@ import { downloadBackup, downloadPreUpdateBackup } from './notices.js';
 import { UPDATES } from '../updates.js';
 import { dayLabel, escapeHtml } from '../format.js';
 
-// Who to email for help: the person who maintains the app first, then the club.
+// Who to email for help: the person who maintains the app first, then the club. A contact with
+// two addresses gets both on one email, so it reaches whichever inbox they check.
 const CONTACTS = [
   { id: 'maintainer', title: 'Maintained by Nam Tran!', sub: 'Email me if something breaks, looks wrong or you have an idea.',
-    email: 'xnamatran@gmail.com', button: 'Email Nam' },
+    emails: ['xnamatran@gmail.com', 'ntra0050@students.kleinisd.net'], button: 'Email Nam' },
   { id: 'club', title: 'Klein High Computer Science Club', sub: 'The club can help too.',
-    email: 'kleinhscompsciclub@gmail.com', button: 'Email the club' },
+    emails: ['kleinhscompsciclub@gmail.com'], button: 'Email the club' },
 ];
-const mailto = (email) => `mailto:${email}?subject=${encodeURIComponent('Class check-in help')}`;
+const mailto = (emails) => `mailto:${emails.join(',')}?subject=${encodeURIComponent('Class check-in help')}`;
 
 // "Last backup: 9 days ago", and what to do when it has been too long.
 function backupLine() {
@@ -148,11 +149,11 @@ export function renderSettings(el) {
               <span class="setting-text">
                 <span class="setting-title">${c.title}</span>
                 <span class="setting-sub">${c.sub}</span>
-                <span class="setting-sub support-email">${c.email}</span>
+                ${c.emails.map((e) => `<span class="setting-sub support-email">${e}</span>`).join('')}
               </span>
               <span class="contact-actions">
-                <a class="btn-secondary" href="${mailto(c.email)}">${icon('mail')}${c.button}</a>
-                <button class="btn-secondary" data-copy="${c.email}">${icon('copy')}Copy</button>
+                <a class="btn-secondary" href="${mailto(c.emails)}">${icon('mail')}${c.button}</a>
+                <button class="btn-secondary" data-copy="${c.emails.join(', ')}">${icon('copy')}Copy</button>
                 <span class="saved-note" data-copy-msg hidden>Copied</span>
               </span>
             </div>`).join('')}
@@ -257,7 +258,7 @@ export function renderSettings(el) {
       msg.textContent = 'Copied';
     } catch {
       msg.className = 'field-error';
-      msg.textContent = 'Couldn’t copy. Select the address instead.';
+      msg.textContent = 'Couldn’t copy. Select the address above instead.';
     }
     msg.hidden = false;
   }));
