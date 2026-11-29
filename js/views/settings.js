@@ -5,8 +5,14 @@ import { downloadBackup, downloadPreUpdateBackup } from './notices.js';
 import { UPDATES } from '../updates.js';
 import { dayLabel, escapeHtml } from '../format.js';
 
-const SUPPORT_EMAIL = 'kleinhscompsciclub@gmail.com';
-const SUPPORT_HREF = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Class check-in support')}`;
+// Who to email for help: the person who maintains the app first, then the club.
+const CONTACTS = [
+  { id: 'maintainer', title: 'Maintained by Nam Tran!', sub: 'Email me if something breaks, looks wrong or you have an idea.',
+    email: 'xnamatran@gmail.com', button: 'Email Nam' },
+  { id: 'club', title: 'Klein High Computer Science Club', sub: 'The club can help too.',
+    email: 'kleinhscompsciclub@gmail.com', button: 'Email the club' },
+];
+const mailto = (email) => `mailto:${email}?subject=${encodeURIComponent('Class check-in help')}`;
 
 // "Last backup: 9 days ago", and what to do when it has been too long.
 function backupLine() {
@@ -127,20 +133,21 @@ export function renderSettings(el) {
           </div>
         </section>
         <section class="settings-section">
-          <h2 class="settings-label">Support</h2>
+          <h2 class="settings-label">Help</h2>
           <div class="settings-main">
+            ${CONTACTS.map((c) => `
             <div class="setting-row">
               <span class="setting-text">
-                <span class="setting-title">Contact the computer science club</span>
-                <span class="setting-sub">Email us if something breaks or you need a hand.</span>
-                <span class="setting-sub support-email">${SUPPORT_EMAIL}</span>
+                <span class="setting-title">${c.title}</span>
+                <span class="setting-sub">${c.sub}</span>
+                <span class="setting-sub support-email">${c.email}</span>
               </span>
-            </div>
-            <div class="settings-foot settings-foot-start">
-              <a class="btn-secondary" href="${SUPPORT_HREF}">${icon('mail')}Email the club</a>
-              <button class="btn-secondary" id="copy-email">${icon('copy')}Copy address</button>
-              <span id="copy-msg" class="saved-note" hidden>Copied</span>
-            </div>
+              <span class="contact-actions">
+                <a class="btn-secondary" href="${mailto(c.email)}">${icon('mail')}${c.button}</a>
+                <button class="btn-secondary" data-copy="${c.email}">${icon('copy')}Copy</button>
+                <span class="saved-note" data-copy-msg hidden>Copied</span>
+              </span>
+            </div>`).join('')}
           </div>
         </section>
         <section class="settings-section">
@@ -234,18 +241,18 @@ export function renderSettings(el) {
     restoreMsg.hidden = false;
   }
 
-  const copyMsg = el.querySelector('#copy-msg');
-  el.querySelector('#copy-email').addEventListener('click', async () => {
+  el.querySelectorAll('[data-copy]').forEach((btn) => btn.addEventListener('click', async () => {
+    const msg = btn.parentElement.querySelector('[data-copy-msg]');
     try {
-      await navigator.clipboard.writeText(SUPPORT_EMAIL);
-      copyMsg.className = 'saved-note';
-      copyMsg.textContent = 'Copied';
+      await navigator.clipboard.writeText(btn.dataset.copy);
+      msg.className = 'saved-note';
+      msg.textContent = 'Copied';
     } catch {
-      copyMsg.className = 'field-error';
-      copyMsg.textContent = 'Couldn’t copy. Select the address above instead.';
+      msg.className = 'field-error';
+      msg.textContent = 'Couldn’t copy. Select the address instead.';
     }
-    copyMsg.hidden = false;
-  });
+    msg.hidden = false;
+  }));
 
   el.querySelector('.settings').addEventListener('click', async (e) => {
     if (e.target.closest('[data-p7]')) {

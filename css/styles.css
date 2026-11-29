@@ -886,3 +886,4 @@ button.list-row:hover { background: var(--surface-2); }
 .update[open] .update-chevron { transform: rotate(90deg); }
 .update-notes { display: grid; gap: 6px; padding: 0 20px 16px 46px; }
 .update-notes p { margin: 0; color: var(--text-2); font-size: 13px; }
+.contact-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
