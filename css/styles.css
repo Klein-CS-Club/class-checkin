@@ -876,7 +876,7 @@ button.list-row:hover { background: var(--surface-2); }
 .plan-list .removal { color: var(--absent); }
 .icon-btn:disabled { opacity: .35; cursor: default; pointer-events: none; }
 
-/* Settings → Updates: the newest entry open, older ones folded. */
+/* Settings → What’s new: the newest entry shown, older ones in one fold. */
 .update { border-bottom: 1px solid var(--border); }
 .update summary { display: flex; align-items: center; gap: 10px; padding: 14px 20px; cursor: pointer; list-style: none; }
 .update summary::-webkit-details-marker { display: none; }
@@ -886,4 +886,8 @@ button.list-row:hover { background: var(--surface-2); }
 .update[open] .update-chevron { transform: rotate(90deg); }
 .update-notes { display: grid; gap: 6px; padding: 0 20px 16px 46px; }
 .update-notes p { margin: 0; color: var(--text-2); font-size: 13px; }
+.update-latest { gap: 6px; }
+.update-note, .update-notes p { margin: 0; color: var(--text-2); font-size: 13px; }
+.update-notes .update-day { margin-top: 8px; color: var(--text); font-weight: 600; }
+.update-notes .update-day:first-child { margin-top: 0; }
 .contact-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

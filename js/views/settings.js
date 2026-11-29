@@ -115,20 +115,28 @@ export function renderSettings(el) {
           </div>
         </section>
         <section class="settings-section">
-          <h2 class="settings-label">Updates</h2>
+          <h2 class="settings-label">What’s new</h2>
           <div class="settings-main">
-            ${UPDATES.map((u, i) => `
-            <details class="update"${i === 0 ? ' open' : ''}>
+            <div class="setting-row">
+              <span class="setting-text update-latest">
+                <span class="setting-title">${escapeHtml(dayLabel(UPDATES[0].version))}</span>
+                ${UPDATES[0].notes.map((n) => `<span class="update-note">${escapeHtml(n)}</span>`).join('')}
+              </span>
+            </div>
+            ${UPDATES.length > 1 ? `
+            <details class="update">
               <summary>
                 <span class="update-chevron" aria-hidden="true">${icon('chevronRight')}</span>
-                <span class="setting-title">${escapeHtml(dayLabel(u.version))}</span>
-                <span class="setting-sub">${i === 0 ? 'Latest' : `${u.notes.length} change${u.notes.length === 1 ? '' : 's'}`}</span>
+                <span class="setting-title">Earlier updates</span>
               </summary>
-              <div class="update-notes">${u.notes.map((n) => `<p>${escapeHtml(n)}</p>`).join('')}</div>
-            </details>`).join('')}
+              <div class="update-notes">${UPDATES.slice(1).map((u) => `
+                <p class="update-day">${escapeHtml(dayLabel(u.version))}</p>
+                ${u.notes.map((n) => `<p>${escapeHtml(n)}</p>`).join('')}`).join('')}
+              </div>
+            </details>` : ''}
             <div class="settings-foot settings-foot-start">
-              <button class="btn-secondary" id="reload">Reload to get the latest</button>
-              <span class="setting-sub">Your classes and attendance stay. This only reloads the page.</span>
+              <button class="btn-secondary" id="reload">Check for a newer version</button>
+              <span class="setting-sub">Reloads the page. Your classes and attendance stay.</span>
             </div>
           </div>
         </section>
