@@ -6,7 +6,7 @@ import { classDialog } from './classes.js';
 // Phones always get the 64px rail; there's no room for the full sidebar.
 const narrowQuery = matchMedia('(max-width: 760px)');
 
-// The tile shown for a period: the first number in its name ("Period 1 · English 9" → "1"),
+// The tile shown for a period: the first number in its name ("Period 1 - English 9" → "1"),
 // else its first letter.
 const periodTile = (name) => name.match(/\d+/)?.[0] ?? name.trim().charAt(0).toUpperCase();
 

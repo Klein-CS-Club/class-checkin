@@ -1,6 +1,7 @@
 import { todayKey, dateKey, atTime, hhmm, time12 } from './format.js';
 import { compareByName, sameName, tidyName } from './names.js';
 import { demoData } from './seed.js';
+import { LATEST_UPDATE } from './updates.js';
 
 const KEY = 'class-checkin-v1';
 
@@ -18,7 +19,12 @@ export const STATUSES = {
 function initialState() {
   return {
     // capacity: students allowed out at once. restrictionMinutes: no restroom trips this long after the start.
-    settings: { pin: '1234', sidebarExpanded: true, capacity: 1, restrictionMinutes: 10 },
+    // startedAt: when this device began (the first backup reminder counts from it). lastBackupAt: when a backup was
+    // last downloaded. seenUpdate: the newest update-log entry the teacher has dismissed (js/updates.js).
+    settings: {
+      pin: '1234', sidebarExpanded: true, capacity: 1, restrictionMinutes: 10,
+      startedAt: Date.now(), lastBackupAt: null, seenUpdate: LATEST_UPDATE,
+    },
     currentClassId: null, // the period picked in the sidebar
     // [{ id, name, startTime: 'HH:mm', endTime: 'HH:mm' | null, lateMinutes, absentMinutes: n | null,
     //    days: { date: { startTime, endTime, lateMinutes, absentMinutes } }, students: [{ id, name, addedOn? }] }]
@@ -57,25 +63,44 @@ function upgradeClasses(classes) {
   });
 }
 
-// First run starts with demo classes so there's something to try.
+// The first time a new version of the app opens a device's data (js/updates.js says which version this is),
+// keep the data exactly as the old version left it, before anything can change it. One copy, replaced by the
+// next update. The teacher can download it as an ordinary backup file.
+const VERSION_KEY = `${KEY}-version`;
+const BEFORE_KEY = `${KEY}-before-update`;
+function keepCopyBeforeUpdate(raw) {
+  try {
+    if (localStorage.getItem(VERSION_KEY) === LATEST_UPDATE) return;
+    if (raw) localStorage.setItem(BEFORE_KEY, raw);
+    localStorage.setItem(VERSION_KEY, LATEST_UPDATE);
+  } catch { /* storage full or unavailable: the update goes ahead without a copy */ }
+}
+
+// A device with nothing saved starts empty: no classes. The demo classes are in Settings.
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
+    keepCopyBeforeUpdate(raw);
     const saved = JSON.parse(raw);
     if (saved) {
       // Keep a copy of the old format the first time it's upgraded.
       const old = saved.classes?.some((c) => c.startTime === undefined);
       if (old && !localStorage.getItem(`${KEY}-backup`)) localStorage.setItem(`${KEY}-backup`, raw);
       const base = initialState();
+      // Saves from before the update log haven't seen it yet; saves from before backup reminders count from now.
+      const settings = { ...base.settings, seenUpdate: null, ...saved.settings };
+      if (!saved.settings?.startedAt) {
+        try { localStorage.setItem(KEY, JSON.stringify({ ...saved, settings })); } catch { /* ignore */ }
+      }
       return {
         ...base,
         ...saved,
-        settings: { ...base.settings, ...saved.settings },
+        settings,
         classes: upgradeClasses(saved.classes ?? []),
       };
     }
   } catch { /* storage unavailable or corrupt: start fresh */ }
-  return { ...initialState(), ...demoData(uid) };
+  return initialState();
 }
 
 let state = load();
@@ -112,6 +137,17 @@ export function addClass(name, startTime, lateMinutes, absentMinutes = null, end
   return cls.id;
 }
 
+// Moves a class one place earlier (delta -1) or later (+1) in the list the sidebar and Classes page show.
+// Does nothing at either end.
+export function moveClass(id, delta) {
+  const at = state.classes.findIndex((c) => c.id === id);
+  const to = at + delta;
+  if (at < 0 || to < 0 || to >= state.classes.length) return;
+  const classes = [...state.classes];
+  [classes[at], classes[to]] = [classes[to], classes[at]];
+  commit({ ...state, classes });
+}
+
 export function updateClass(id, patch) {
   commit({ ...state, classes: state.classes.map((c) => (c.id === id ? { ...c, ...patch } : c)) });
 }
@@ -143,22 +179,51 @@ export function addStudents(classId, names) {
   return added.length;
 }
 
+// Applies a roster plan (js/roster.js): adds the classes that don't exist yet, with 5 minutes to be on time,
+// and puts the names in. Names already on a roster are skipped. Returns how many of each were added.
+export function applyRoster(groups) {
+  let classesAdded = 0;
+  let studentsAdded = 0;
+  for (const g of groups) {
+    let id = g.existingId && classById(g.existingId) ? g.existingId : null;
+    if (!id) { id = addClass(g.name, g.startTime, 5, null, g.endTime); classesAdded += 1; }
+    studentsAdded += addStudents(id, g.names);
+  }
+  return { classesAdded, studentsAdded };
+}
+
 export function renameStudent(classId, studentId, name) {
   const cls = classById(classId);
   updateClass(classId, { students: cls.students.map((s) => (s.id === studentId ? { ...s, name } : s)) });
 }
 
 // Removes the student and their attendance in this class.
-export function removeStudent(classId, studentId) {
+export const removeStudent = (classId, studentId) => removeStudents(classId, [studentId]);
+
+// Removes several students and their attendance in this class, as one save.
+export const removeStudents = (classId, studentIds) => applyRosterEdit(classId, { removeIds: studentIds });
+
+// The changes from Edit list (js/rosterEdit.js), as one save: renames keep the student's attendance and trips,
+// removals erase them, and added names join today. Names already on the roster are not added twice.
+export function applyRosterEdit(classId, { renames = [], adds = [], removeIds = [] }) {
   const cls = classById(classId);
+  if (!cls) return;
+  const gone = new Set(removeIds);
+  const newName = new Map(renames.map((r) => [r.id, r.to]));
+  const kept = cls.students.filter((s) => !gone.has(s.id)).map((s) => (newName.has(s.id) ? { ...s, name: newName.get(s.id) } : s));
+  const added = [];
+  for (const raw of adds) {
+    const name = tidyName(raw);
+    if (name && ![...kept, ...added].some((s) => sameName(s.name, name))) added.push({ id: uid(), name, addedOn: todayFor(cls) });
+  }
   commit({
     ...state,
-    classes: state.classes.map((c) => (c.id === classId ? { ...c, students: cls.students.filter((s) => s.id !== studentId) } : c)),
-    checkIns: state.checkIns.filter((x) => !(x.classId === classId && x.studentId === studentId)),
-    trips: state.trips.filter((t) => t.studentId !== studentId),
-    queue: state.queue.filter((q) => q.studentId !== studentId),
+    classes: state.classes.map((c) => (c.id === classId ? { ...c, students: [...kept, ...added] } : c)),
+    checkIns: state.checkIns.filter((x) => !(x.classId === classId && gone.has(x.studentId))),
+    trips: state.trips.filter((t) => !gone.has(t.studentId)),
+    queue: state.queue.filter((q) => !gone.has(q.studentId)),
     overrides: Object.fromEntries(
-      Object.entries(state.overrides).filter(([k]) => !(k.startsWith(`${classId}|`) && k.endsWith(`|${studentId}`)))),
+      Object.entries(state.overrides).filter(([k]) => !(k.startsWith(`${classId}|`) && gone.has(k.split('|')[2])))),
   });
 }
 
@@ -486,7 +551,7 @@ export function openDemo() {
   }
   const cls = {
     id: uid(),
-    name: 'Period 7 · DEMO',
+    name: 'Period 7 - DEMO',
     demo: true,
     startTime: '14:00',
     endTime: '15:00',
@@ -545,14 +610,54 @@ export function loadDemo() {
   commit({ ...initialState(), settings: state.settings, ...demoData(uid) });
 }
 
+// ---------- Keeping the data ----------
+// A backup download starts the week over. Nothing here talks to a server.
+const BACKUP_REMINDER_DAYS = 7;
+
+export function markBackedUp(at = Date.now()) {
+  commit({ ...state, settings: { ...state.settings, lastBackupAt: at } });
+}
+
+// { days } when the teacher should be reminded to download a backup: a week or more since the last one
+// (or since this device started) and something checked in since. Otherwise null.
+export function backupReminder(now = Date.now()) {
+  const since = state.settings.lastBackupAt ?? state.settings.startedAt ?? now;
+  const days = Math.floor((now - since) / 86400000);
+  const changed = state.checkIns.some((x) => x.at > since) || state.trips.some((t) => t.departedAt > since);
+  return days >= BACKUP_REMINDER_DAYS && changed ? { days, never: state.settings.lastBackupAt == null } : null;
+}
+
+export function markUpdateSeen(version = LATEST_UPDATE) {
+  commit({ ...state, settings: { ...state.settings, seenUpdate: version } });
+}
+
+// Asks the browser not to clear this device's data when it is short on space. Resolves to true (kept),
+// false (the browser said no) or null (this browser can't be asked). The browser decides; there is no prompt.
+export async function keepStorage() {
+  try {
+    if (!navigator.storage?.persist) return null;
+    return (await navigator.storage.persisted()) || (await navigator.storage.persist());
+  } catch { return null; }
+}
+
 // Empties everything: no classes, no attendance, PIN back to 1234.
 export function resetAll() {
   commit(initialState());
 }
 
 // The backup file: classes, rosters, attendance, restroom trips and the PIN and restroom rules, as JSON.
-export function backupText() {
-  const { classes, checkIns, overrides, finalized, trips, queue, demoClock, demoSetAt, settings } = state;
+export const backupText = () => backupOf(state);
+
+// The backup file for the data as it was before the last update, or null when there is none.
+export function preUpdateBackup() {
+  try {
+    const raw = localStorage.getItem(BEFORE_KEY);
+    return raw ? backupOf(JSON.parse(raw)) : null;
+  } catch { return null; }
+}
+
+// Works on the live state or on a saved copy of it, which may be from an older version.
+function backupOf({ classes = [], checkIns = [], overrides = {}, finalized = {}, trips = [], queue = [], demoClock = null, demoSetAt = null, settings = {} }) {
   return JSON.stringify({
     app: KEY,
     savedAt: new Date().toISOString(),

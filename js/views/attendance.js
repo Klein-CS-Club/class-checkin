@@ -9,6 +9,8 @@ import { showTimeHint } from './timeinput.js';
 import { toCsv, downloadCsv, RESTROOM_HEADER, restroomRows } from '../csv.js';
 import { confirmDialog, openModal } from '../modal.js';
 import { openStudentHistory } from './history.js';
+import { noticesHtml, handleNoticeClick } from './notices.js';
+import { classDialog, rosterDialog } from './classes.js';
 import { restroomHtml, refreshRestroomLive, handleRestroomClick, clearRestroomNotice } from './restroom.js';
 
 let date = todayKey();
@@ -94,11 +96,15 @@ export function renderAttendance(el) {
     if (!cls) {
       bodyEl.innerHTML = `
         <section class="panel"><div class="panel-empty">
-          No classes yet. <a href="#/classes">Add a class</a> to start taking attendance.
+          <p>No classes yet. Add your classes to start taking attendance.</p>
+          <div class="empty-actions">
+            <button class="btn-secondary" data-empty="import">${icon('upload')}Import roster file</button>
+            <button class="btn-primary" data-empty="add">${icon('plus')}Add a class</button>
+          </div>
         </div></section>`;
       return;
     }
-    const tabs = tabsHtml(cls, restroom) + demoHtml(cls);
+    const tabs = noticesHtml() + tabsHtml(cls, restroom) + demoHtml(cls);
     if (restroom) {
       bodyEl.innerHTML = tabs + restroomHtml(cls, date);
       refreshRestroomLive(bodyEl, cls, date);
@@ -152,6 +158,8 @@ export function renderAttendance(el) {
   el.querySelector('.page').addEventListener('click', async (e) => {
     const t = e.target.closest('button');
     if (!t) return;
+    if (t.dataset.empty) return t.dataset.empty === 'import' ? rosterDialog() : classDialog();
+    if (handleNoticeClick(t)) return;
     if (t.dataset.history) return openStudentHistory(currentClass().id, t.dataset.history);
     if (handleRestroomClick(t, currentClass(), date, render)) return;
     if (t.dataset.demoTime) {

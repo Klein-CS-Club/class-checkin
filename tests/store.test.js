@@ -15,6 +15,7 @@ globalThis.localStorage = memoryStorage();
 
 const store = await import('../js/store.js');
 const { atTime, dateKey, addDays } = await import('../js/format.js');
+const { LATEST_UPDATE } = await import('../js/updates.js');
 
 const realNow = Date.now;
 const day = dateKey(new Date());
@@ -482,4 +483,150 @@ test('student history works on an old save and a pre-trips backup, and nothing i
   assert.deepEqual(fresh.studentHistory('b', 'u').days.map((d) => [d.date, d.status]), [[daysAgo(2), 'present']]);
   assert.equal(fresh.getState().checkIns.length, 1);
   assert.equal(fresh.getState().trips.length, 0);
+});
+
+// ---------- Backup reminder and update log ----------
+const DAY_MS = 86400000;
+
+test('no backup reminder on a new device, or after a week with nothing checked in', () => {
+  const start = store.getState().settings.startedAt;
+  assert.equal(store.backupReminder(start + 30 * DAY_MS), null);
+});
+
+test('a week after the device started, with a check-in since, the teacher is reminded', () => {
+  const start = store.getState().settings.startedAt;
+  Date.now = () => start + 60000;
+  store.checkIn(classId, ann);
+  Date.now = realNow;
+  assert.equal(store.backupReminder(start + 6 * DAY_MS), null);
+  assert.deepEqual(store.backupReminder(start + 8 * DAY_MS), { days: 8, never: true });
+});
+
+test('downloading a backup starts the week over, and only newer check-ins bring the reminder back', () => {
+  const start = store.getState().settings.startedAt;
+  Date.now = () => start + 60000;
+  store.checkIn(classId, ann);
+  Date.now = realNow;
+  store.markBackedUp(start + 8 * DAY_MS);
+  assert.equal(store.backupReminder(start + 20 * DAY_MS), null); // nothing new since the backup
+  Date.now = () => start + 9 * DAY_MS;
+  store.checkIn(classId, bob);
+  Date.now = realNow;
+  assert.equal(store.backupReminder(start + 14 * DAY_MS), null);
+  assert.deepEqual(store.backupReminder(start + 16 * DAY_MS), { days: 8, never: false });
+});
+
+test('the update log shows once: a new save has seen it, an older one has not, dismissing marks it seen', () => {
+  assert.equal(store.getState().settings.seenUpdate, LATEST_UPDATE);
+  store.markUpdateSeen('older');
+  assert.equal(store.getState().settings.seenUpdate, 'older');
+  store.markUpdateSeen();
+  assert.equal(store.getState().settings.seenUpdate, LATEST_UPDATE);
+});
+
+// ---------- Roster import ----------
+test('applyRoster makes new classes with their times and skips names already there', () => {
+  const result = store.applyRoster([
+    { name: 'Period 1', existingId: classId, names: ['Ann Adams', 'Dee Davis'], startTime: '07:15', endTime: '08:03' },
+    { name: 'Period 3 - Art', existingId: null, names: ['Eli Evans', 'Fay Ford'], startTime: '09:03', endTime: '09:51' },
+  ]);
+  assert.deepEqual(result, { classesAdded: 1, studentsAdded: 3 });
+  const art = store.getState().classes.find((c) => c.name === 'Period 3 - Art');
+  assert.equal(art.startTime, '09:03');
+  assert.equal(art.endTime, '09:51');
+  assert.equal(art.lateMinutes, 5);
+  assert.equal(art.students.length, 2);
+  assert.equal(store.classById(classId).students.length, 4);
+});
+
+// ---------- A copy of the data from before an update ----------
+test('a new version keeps the data it found as a backup, once, and the backup restores', async () => {
+  const saved = JSON.stringify({
+    settings: { pin: '4321' },
+    classes: [{ id: 'c1', name: 'Period 1', lateAfter: '08:05', students: [{ id: 's1', name: 'Ann Adams' }] }], // an old-format class
+    checkIns: [{ id: 'x1', classId: 'c1', studentId: 's1', date: '2026-11-02', at: 1 }],
+  });
+  const real = globalThis.localStorage;
+  const disk = memoryStorage({ 'class-checkin-v1': saved, 'class-checkin-v1-version': 'an-older-version' });
+  globalThis.localStorage = disk;
+  let text;
+  try { text = (await import('../js/store.js?upgrade-test')).preUpdateBackup(); } finally { globalThis.localStorage = real; }
+
+  const backup = JSON.parse(text);
+  assert.equal(backup.app, 'class-checkin-v1');
+  assert.equal(backup.pin, '4321');
+  assert.equal(backup.classes[0].students[0].name, 'Ann Adams');
+  assert.equal(backup.checkIns.length, 1);
+  assert.doesNotThrow(() => store.readBackup(text));
+
+  // The same version opening the data again leaves the copy alone.
+  disk.setItem('class-checkin-v1', JSON.stringify({ ...JSON.parse(saved), checkIns: [] }));
+  globalThis.localStorage = disk;
+  let again;
+  try { again = (await import('../js/store.js?upgrade-test-2')).preUpdateBackup(); } finally { globalThis.localStorage = real; }
+  assert.equal(JSON.parse(again).checkIns.length, 1);
+});
+
+test('with no copy, there is no pre-update backup', () => {
+  localStorage.removeItem('class-checkin-v1-before-update');
+  assert.equal(store.preUpdateBackup(), null);
+});
+
+// ---------- First run ----------
+test('a device with nothing saved starts with no classes; the demo is only loaded on request', async () => {
+  const real = globalThis.localStorage;
+  globalThis.localStorage = memoryStorage();
+  let fresh;
+  try { fresh = await import('../js/store.js?first-run'); } finally { globalThis.localStorage = real; }
+  assert.deepEqual(fresh.getState().classes, []);
+  assert.deepEqual(fresh.getState().checkIns, []);
+  assert.equal(fresh.getState().currentClassId, null);
+});
+
+// ---------- Removing and editing several students ----------
+test('removeStudents erases each student and their attendance in one save', () => {
+  clock('08:00'); store.checkIn(classId, ann); store.checkIn(classId, bob); store.checkIn(classId, cy);
+  store.setOverride(classId, day, bob, 'late');
+  store.markOut(classId, day, ann);
+  let saves = 0;
+  const stop = store.subscribe(() => { saves += 1; });
+  store.removeStudents(classId, [ann, bob]);
+  stop();
+  assert.equal(saves, 1);
+  const cls = store.classById(classId);
+  assert.deepEqual(cls.students.map((s) => s.id), [cy]);
+  const state = store.getState();
+  assert.deepEqual(state.checkIns.map((x) => x.studentId), [cy]);
+  assert.equal(state.trips.length, 0);
+  assert.deepEqual(Object.keys(state.overrides), []);
+});
+
+test('applyRosterEdit renames keep attendance, adds join today, removals erase', () => {
+  clock('08:00'); store.checkIn(classId, bob); store.checkIn(classId, cy);
+  store.applyRosterEdit(classId, {
+    renames: [{ id: bob, to: 'Bob Browne' }],
+    adds: ['Dee Davis', 'ann adams'], // the second is already on the roster
+    removeIds: [cy],
+  });
+  const cls = store.classById(classId);
+  assert.deepEqual(cls.students.map((s) => s.name).sort(), ['Ann Adams', 'Bob Browne', 'Dee Davis']);
+  assert.equal(cls.students.find((s) => s.name === 'Dee Davis').addedOn, day);
+  assert.equal(store.getState().checkIns.filter((x) => x.studentId === bob).length, 1);
+  assert.equal(store.getState().checkIns.some((x) => x.studentId === cy), false);
+});
+
+// ---------- Class order ----------
+test('moveClass swaps a class with its neighbour and stops at the ends', () => {
+  const second = store.addClass('Period 2', '08:09', 5);
+  const third = store.addClass('Period 3', '09:03', 5);
+  const order = () => store.getState().classes.map((c) => c.name);
+  assert.deepEqual(order(), ['Period 1', 'Period 2', 'Period 3']);
+  store.moveClass(third, -1);
+  assert.deepEqual(order(), ['Period 1', 'Period 3', 'Period 2']);
+  store.moveClass(classId, -1); // already first
+  store.moveClass(second, 1); // already last
+  assert.deepEqual(order(), ['Period 1', 'Period 3', 'Period 2']);
+  store.moveClass(classId, 1);
+  assert.deepEqual(order(), ['Period 3', 'Period 1', 'Period 2']);
+  assert.equal(store.classById(classId).students.length, 3); // nothing else about the class changed
 });

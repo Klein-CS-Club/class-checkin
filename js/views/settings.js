@@ -1,11 +1,26 @@
 import { icon } from '../icons.js';
-import { getState, setPin, setRestroomRules, openDemo, loadDemo, resetAll, backupText, readBackup, restoreBackup } from '../store.js';
+import { getState, keepStorage, preUpdateBackup, backupReminder, demoClass, setPin, setRestroomRules, openDemo, loadDemo, resetAll, readBackup, restoreBackup } from '../store.js';
 import { confirmDialog } from '../modal.js';
-import { downloadFile } from '../csv.js';
-import { todayKey } from '../format.js';
+import { downloadBackup, downloadPreUpdateBackup } from './notices.js';
+import { UPDATES } from '../updates.js';
+import { dayLabel, escapeHtml } from '../format.js';
 
-const SUPPORT_EMAIL = 'kleinhscompsciclub@gmail.com';
-const SUPPORT_HREF = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Class check-in support')}`;
+// Who to email for help: the person who maintains the app first, then the club.
+const CONTACTS = [
+  { id: 'maintainer', title: 'Maintained by Nam Tran!', sub: 'Email me if something breaks, looks wrong or you have an idea.',
+    email: 'xnamatran@gmail.com', button: 'Email Nam' },
+  { id: 'club', title: 'Klein High Computer Science Club', sub: 'The club can help too.',
+    email: 'kleinhscompsciclub@gmail.com', button: 'Email the club' },
+];
+const mailto = (email) => `mailto:${email}?subject=${encodeURIComponent('Class check-in help')}`;
+
+// "Last backup: 9 days ago", and what to do when it has been too long.
+function backupLine() {
+  const at = getState().settings.lastBackupAt;
+  const days = at == null ? null : Math.floor((Date.now() - at) / 86400000);
+  const when = at == null ? 'No backup downloaded yet.' : `Last backup: ${days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`}.`;
+  return backupReminder() ? `${when} It’s time for a new one.` : when;
+}
 
 export function renderSettings(el) {
   const { settings } = getState();
@@ -67,10 +82,13 @@ export function renderSettings(el) {
                 <span class="setting-title">Stored on this device only</span>
                 <span class="setting-sub">A backup saves your classes, rosters, attendance, restroom trips and settings to a file.
                   Clearing this browser’s data erases them, so download a new backup after you change rosters.</span>
+                <span class="setting-sub" id="backup-line">${backupLine()}</span>
+                <span class="setting-sub" id="keep-note"></span>
               </span>
             </div>
             <div class="settings-foot settings-foot-start">
               <button class="btn-secondary" id="backup">${icon('download')}Download backup</button>
+              ${preUpdateBackup() ? `<button class="btn-secondary" id="before-update">${icon('download')}Backup from before the last update</button>` : ''}
               <label class="btn-secondary file-btn">${icon('upload')}Restore backup<input type="file" accept=".json,application/json" hidden></label>
               <span id="restore-msg" hidden></span>
             </div>
@@ -97,20 +115,47 @@ export function renderSettings(el) {
           </div>
         </section>
         <section class="settings-section">
-          <h2 class="settings-label">Support</h2>
+          <h2 class="settings-label">What’s new</h2>
           <div class="settings-main">
             <div class="setting-row">
-              <span class="setting-text">
-                <span class="setting-title">Contact the computer science club</span>
-                <span class="setting-sub">Email us if something breaks or you need a hand.</span>
-                <span class="setting-sub support-email">${SUPPORT_EMAIL}</span>
+              <span class="setting-text update-latest">
+                <span class="setting-title">${escapeHtml(dayLabel(UPDATES[0].version))}</span>
+                ${UPDATES[0].notes.map((n) => `<span class="update-note">${escapeHtml(n)}</span>`).join('')}
               </span>
             </div>
+            ${UPDATES.length > 1 ? `
+            <details class="update">
+              <summary>
+                <span class="update-chevron" aria-hidden="true">${icon('chevronRight')}</span>
+                <span class="setting-title">Earlier updates</span>
+              </summary>
+              <div class="update-notes">${UPDATES.slice(1).map((u) => `
+                <p class="update-day">${escapeHtml(dayLabel(u.version))}</p>
+                ${u.notes.map((n) => `<p>${escapeHtml(n)}</p>`).join('')}`).join('')}
+              </div>
+            </details>` : ''}
             <div class="settings-foot settings-foot-start">
-              <a class="btn-secondary" href="${SUPPORT_HREF}">${icon('mail')}Email the club</a>
-              <button class="btn-secondary" id="copy-email">${icon('copy')}Copy address</button>
-              <span id="copy-msg" class="saved-note" hidden>Copied</span>
+              <button class="btn-secondary" id="reload">Check for a newer version</button>
+              <span class="setting-sub">Reloads the page. Your classes and attendance stay.</span>
             </div>
+          </div>
+        </section>
+        <section class="settings-section">
+          <h2 class="settings-label">Help</h2>
+          <div class="settings-main">
+            ${CONTACTS.map((c) => `
+            <div class="setting-row">
+              <span class="setting-text">
+                <span class="setting-title">${c.title}</span>
+                <span class="setting-sub">${c.sub}</span>
+                <span class="setting-sub support-email">${c.email}</span>
+              </span>
+              <span class="contact-actions">
+                <a class="btn-secondary" href="${mailto(c.email)}">${icon('mail')}${c.button}</a>
+                <button class="btn-secondary" data-copy="${c.email}">${icon('copy')}Copy</button>
+                <span class="saved-note" data-copy-msg hidden>Copied</span>
+              </span>
+            </div>`).join('')}
           </div>
         </section>
         <section class="settings-section">
@@ -161,8 +206,17 @@ export function renderSettings(el) {
   });
 
   el.querySelector('#backup').addEventListener('click', () => {
-    downloadFile(`class-checkin-backup-${todayKey()}.json`, backupText(), 'application/json');
+    downloadBackup();
+    el.querySelector('#backup-line').textContent = backupLine();
   });
+
+  keepStorage().then((kept) => {
+    el.querySelector('#keep-note').textContent = kept === true
+      ? 'This browser has agreed to keep this data unless you clear it yourself.'
+      : kept === false ? 'This browser may clear this data when it is short on space. Download backups.' : '';
+  });
+  el.querySelector('#before-update')?.addEventListener('click', downloadPreUpdateBackup);
+  el.querySelector('#reload').addEventListener('click', () => location.reload());
 
   const restoreMsg = el.querySelector('#restore-msg');
   el.querySelector('input[type=file]').addEventListener('change', async (e) => {
@@ -195,21 +249,28 @@ export function renderSettings(el) {
     restoreMsg.hidden = false;
   }
 
-  const copyMsg = el.querySelector('#copy-msg');
-  el.querySelector('#copy-email').addEventListener('click', async () => {
+  el.querySelectorAll('[data-copy]').forEach((btn) => btn.addEventListener('click', async () => {
+    const msg = btn.parentElement.querySelector('[data-copy-msg]');
     try {
-      await navigator.clipboard.writeText(SUPPORT_EMAIL);
-      copyMsg.className = 'saved-note';
-      copyMsg.textContent = 'Copied';
+      await navigator.clipboard.writeText(btn.dataset.copy);
+      msg.className = 'saved-note';
+      msg.textContent = 'Copied';
     } catch {
-      copyMsg.className = 'field-error';
-      copyMsg.textContent = 'Couldn’t copy. Select the address above instead.';
+      msg.className = 'field-error';
+      msg.textContent = 'Couldn’t copy. Select the address instead.';
     }
-    copyMsg.hidden = false;
-  });
+    msg.hidden = false;
+  }));
 
   el.querySelector('.settings').addEventListener('click', async (e) => {
     if (e.target.closest('[data-p7]')) {
+      // Opening it again just goes back to the class that is already there; only the first time adds a class.
+      const ok = demoClass() || await confirmDialog({
+        title: 'Open the Period 7 demo?',
+        message: 'This adds a made-up Period 7 with a clock you set yourself. Your classes and records are not touched.',
+        confirmLabel: 'Open demo',
+      });
+      if (!ok) return;
       openDemo();
       location.hash = '#/restroom';
       return;
@@ -221,10 +282,11 @@ export function renderSettings(el) {
     const ok = !hasData || await confirmDialog({
       title: demo ? 'Load demo classes?' : 'Erase everything?',
       message: demo
-        ? 'Your classes, rosters and attendance on this device will be replaced. This can’t be undone.'
+        ? 'Your classes, rosters and attendance on this device will be replaced with made-up demo classes. This can’t be undone, so download a backup first. Restore backup in Settings puts it back.'
         : 'Every class, student and check-in on this device will be erased. This can’t be undone.',
       confirmLabel: demo ? 'Load demo' : 'Erase everything',
       danger: true,
+      extra: { label: 'Download backup first', doneLabel: 'Backup downloaded', onClick: downloadBackup },
     });
     if (!ok) return;
     if (demo) loadDemo();

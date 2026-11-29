@@ -307,7 +307,7 @@ button:disabled { cursor: not-allowed; }
 .muted { color: var(--muted); }
 .form { display: grid; gap: 14px; }
 .field { display: grid; gap: 6px; font-size: 13px; font-weight: 500; color: var(--text-2); }
-.field input, .money-input {
+.field input, .field select, .money-input {
   height: 44px;
   padding: 0 12px;
   border: 1px solid var(--border-strong);
@@ -318,7 +318,7 @@ button:disabled { cursor: not-allowed; }
 }
 .money-input { display: flex; align-items: center; gap: 6px; color: var(--muted); }
 .money-input input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; }
-.field input:focus, .money-input:focus-within { border-color: var(--info); box-shadow: 0 0 0 3px var(--info-soft); outline: 0; }
+.field input:focus, .field select:focus, .money-input:focus-within { border-color: var(--info); box-shadow: 0 0 0 3px var(--info-soft); outline: 0; }
 .field-error { margin: 0 0 12px; color: var(--absent); font-size: 13px; }
 .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .keypad button {
@@ -853,3 +853,41 @@ button.list-row:hover { background: var(--surface-2); }
   .setting-row { flex-wrap: wrap; }
   .setting-text { flex-basis: 220px; }
 }
+
+.notice {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin-bottom: 12px; padding: 12px 16px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+  font-size: 14px; color: var(--text-2);
+}
+.notice .btn-secondary { flex: none; }
+.plan-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; color: var(--text-2); }
+.panel-empty p { margin: 0; }
+.empty-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.nav-item.alert { position: relative; }
+.nav-item.alert::after { content: ""; position: absolute; left: 24px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--late); }
+
+/* Roster selection: a bar above the names, and a box on each row. */
+.roster-bar { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+.select-all { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+.row-check, .select-all input { width: 16px; height: 16px; flex: none; margin: 0; accent-color: var(--primary); cursor: pointer; }
+.roster .list-row { gap: 10px; }
+.list-row.selected { background: var(--surface-2); }
+.plan-list .removal { color: var(--absent); }
+.icon-btn:disabled { opacity: .35; cursor: default; pointer-events: none; }
+
+/* Settings → What’s new: the newest entry shown, older ones in one fold. */
+.update { border-bottom: 1px solid var(--border); }
+.update summary { display: flex; align-items: center; gap: 10px; padding: 14px 20px; cursor: pointer; list-style: none; }
+.update summary::-webkit-details-marker { display: none; }
+.update summary:hover { background: var(--surface-2); }
+.update summary:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
+.update-chevron { display: grid; color: var(--muted); }
+.update[open] .update-chevron { transform: rotate(90deg); }
+.update-notes { display: grid; gap: 6px; padding: 0 20px 16px 46px; }
+.update-notes p { margin: 0; color: var(--text-2); font-size: 13px; }
+.update-latest { gap: 6px; }
+.update-note, .update-notes p { margin: 0; color: var(--text-2); font-size: 13px; }
+.update-notes .update-day { margin-top: 8px; color: var(--text); font-weight: 600; }
+.update-notes .update-day:first-child { margin-top: 0; }
+.contact-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

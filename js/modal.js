@@ -67,7 +67,9 @@ export function openModal({ title, className = '', dismissible = true, render })
   return close;
 }
 
-export function confirmDialog({ title, message, confirmLabel = 'Confirm', danger = false }) {
+// `extra` adds a third button that runs `onClick` and leaves the dialog open, e.g. { label: 'Download backup', doneLabel:
+// 'Backup downloaded', onClick }. Once it has run, its label changes to doneLabel.
+export function confirmDialog({ title, message, confirmLabel = 'Confirm', danger = false, extra = null }) {
   return new Promise((resolve) => {
     let answered = false;
     openModal({
@@ -78,12 +80,19 @@ export function confirmDialog({ title, message, confirmLabel = 'Confirm', danger
         body.innerHTML = `
           <p class="modal-text">${escapeHtml(message)}</p>
           <div class="modal-actions">
+            ${extra ? `<button class="btn-link" data-a="extra">${escapeHtml(extra.label)}</button><span class="spacer"></span>` : ''}
             <button class="btn-secondary" data-a="no" ${danger ? 'autofocus' : ''}>Cancel</button>
             <button class="${danger ? 'btn-danger' : 'btn-primary'}" data-a="yes" ${danger ? '' : 'autofocus'}>${escapeHtml(confirmLabel)}</button>
           </div>`;
         body.addEventListener('click', (e) => {
           const a = e.target.closest('[data-a]')?.dataset.a;
           if (!a) return;
+          if (a === 'extra') {
+            extra.onClick();
+            const button = body.querySelector('[data-a="extra"]');
+            button.textContent = extra.doneLabel ?? extra.label;
+            return;
+          }
           answered = true;
           resolve(a === 'yes');
           close();

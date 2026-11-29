@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { getState, subscribe } from './store.js';
+import { getState, subscribe, keepStorage, backupReminder } from './store.js';
 import { renderCheckin } from './views/checkin.js';
 import { renderAttendance } from './views/attendance.js';
 import { renderClasses } from './views/classes.js';
@@ -31,6 +31,16 @@ function renderNav() {
   document.getElementById('nav-bottom').innerHTML = routes.filter((r) => r.group === 'bottom').map(link).join('');
 }
 
+// A small dot on Settings while a backup is overdue (a week or more, with check-ins since).
+function updateBackupDot() {
+  const link = document.querySelector('.nav-item[data-path="settings"]');
+  const due = !!backupReminder();
+  link.classList.toggle('alert', due);
+  link.title = due ? 'Settings · backup overdue' : 'Settings';
+  if (due) link.setAttribute('aria-label', 'Settings, backup overdue');
+  else link.removeAttribute('aria-label');
+}
+
 // While the kiosk is on, every route shows the check-in screen until the PIN is entered.
 function currentPath() {
   if (getState().kiosk) return 'checkin';
@@ -56,8 +66,10 @@ function route() {
 }
 
 renderNav();
+updateBackupDot();
 mountSidebar();
+keepStorage(); // asks the browser to keep this device's data; no prompt, no network
 window.addEventListener('hashchange', route);
 // Starting or leaving the kiosk switches screens.
-subscribe(() => { if (currentPath() !== current) route(); });
+subscribe(() => { updateBackupDot(); if (currentPath() !== current) route(); });
 route();

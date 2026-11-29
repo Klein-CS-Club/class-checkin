@@ -1,13 +1,14 @@
-// Demo data: made-up names only. Real students get added on the device.
+// Demo data: made-up names only. Real students get added on the device. Class times are Klein High's
+// (js/bell.js) for periods 1, 2 and 4.
 import { addDays, todayKey } from './format.js';
 
 const LATE_MINUTES = 5;
 
 const CLASSES = [
   {
-    name: 'Period 1 · English 9',
-    startTime: '08:00',
-    endTime: '08:50',
+    name: 'Period 1 - English 9',
+    startTime: '07:15',
+    endTime: '08:03',
     students: [
       'Maya Johnson', 'Liam Carter', 'Sofía Ramírez', 'Noah Kim', 'Ava Thompson', 'Ethan Brooks',
       'Zoë Bennett', 'Lucas Nguyen', 'Chloe Martin', 'Mateo Alvarez', 'Harper Lewis', 'Owen Patel',
@@ -15,9 +16,9 @@ const CLASSES = [
     ],
   },
   {
-    name: 'Period 2 · English 10',
-    startTime: '08:55',
-    endTime: '09:45',
+    name: 'Period 2 - English 10',
+    startTime: '08:09',
+    endTime: '08:57',
     students: [
       'José Hernández', 'Emma Wilson', 'Aiden Murphy', 'Priya Shah', 'Caleb Turner', 'Lily Anderson',
       'Đức Trần', 'Nora Hughes', 'Gabriel Silva', 'Mia Robinson', 'Samuel Price', 'Hana Sato',
@@ -25,9 +26,9 @@ const CLASSES = [
     ],
   },
   {
-    name: 'Period 4 · Creative Writing',
-    startTime: '11:05',
-    endTime: '11:55',
+    name: 'Period 4 - Creative Writing',
+    startTime: '09:57',
+    endTime: '10:45',
     students: [
       'Ruby Foster', 'Isaac Bell', 'Aaliyah Grant', 'Henry Walsh', 'Camila Ortiz', 'Miles Reed',
       'Thảo Phạm', 'Jack Sullivan', 'Zara Ahmed', 'Theo Larsen', 'Nina Kowalski', 'Ezra Cohen',
