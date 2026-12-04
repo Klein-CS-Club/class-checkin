@@ -24,7 +24,7 @@ A single-classroom tool that never sends student names anywhere. Everything live
 
 ## Operating Context
 
-- The kiosk runs all period on the Chromebook at the door, locked behind a teacher PIN (default 1234; casual-tap protection, not security).
+- The kiosk runs all period on the Chromebook at the door, locked behind a teacher PIN (default 1234; casual-tap protection, not security). If she forgets it, the browser's password manager can hold it (Settings saves it there on request), and an optional hint shows after a wrong try.
 - The teacher uses the same device and browser for Attendance, since data lives in that browser's `localStorage`.
 - Skyward is the school's system of record; this app feeds it by hand. Export CSV is a way to open the day in Sheets or Excel: the attendance file has Date, Class, Student, Status, Check-in time and Minutes late, and the Restroom tab's file has one row per trip (Date, Class, Student, Trip, Out, Back, Minutes out, Override reason). The Backup in Settings is what protects the data.
 - Each class has a start time, an optional end time, a number of "late after" minutes and an optional "absent after" number (a single day can have its own times). Statuses come from check-in times against those cutoffs: Present, Late, Absent for an arrival past the absent cutoff, Not yet (hasn't checked in), and Absent for no check-in once the teacher finalizes the day or the day is over. A student added to the roster later is "Not added yet", not Absent, on days before they joined (unless the teacher edited that day or they checked in); older saves have no join date and keep every day as it was. The teacher can override with P / L / A and undo the override.
