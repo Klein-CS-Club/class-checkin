@@ -23,6 +23,10 @@ function backupLine() {
   return backupReminder() ? `${when} It’s time for a new one.` : when;
 }
 
+// Chrome can be asked to save a password on purpose, with its own "Save password?" prompt. It needs a secure
+// page (https or localhost) and a browser that has PasswordCredential; others just skip the button.
+const canStoreCredential = () => window.isSecureContext && 'PasswordCredential' in window && !!navigator.credentials?.store;
+
 export function renderSettings(el) {
   const { settings } = getState();
   el.innerHTML = `
@@ -53,6 +57,8 @@ export function renderSettings(el) {
             <div class="settings-foot">
               <p class="field-error" hidden></p>
               <span class="saved-note" id="saved" hidden>${icon('check')}Saved</span>
+              <span class="saved-note" id="browser-saved" hidden></span>
+              ${canStoreCredential() ? `<button type="button" class="btn-secondary" id="save-in-browser">Save PIN in my browser</button>` : ''}
               <button type="submit" class="btn-primary">Save PIN</button>
             </div>
           </form>
@@ -183,7 +189,28 @@ export function renderSettings(el) {
   const errorEl = form.querySelector('.field-error');
   const savedEl = el.querySelector('#saved');
 
-  form.addEventListener('input', () => { savedEl.hidden = true; });
+  const browserSavedEl = el.querySelector('#browser-saved');
+  form.addEventListener('input', () => { savedEl.hidden = true; browserSavedEl.hidden = true; });
+
+  // Saves the PIN typed in the box, or the current one when the box is empty.
+  el.querySelector('#save-in-browser')?.addEventListener('click', async () => {
+    const typed = form.pin.value.trim();
+    const pin = typed || getState().settings.pin;
+    if (typed && !/^\d{4}$/.test(typed)) {
+      errorEl.textContent = 'The PIN must be exactly 4 digits.';
+      errorEl.hidden = false;
+      return;
+    }
+    errorEl.hidden = true;
+    if (typed) { setPin(typed, form.hint.value); form.pin.value = ''; } // keep the app and the browser on the same PIN
+    try {
+      await navigator.credentials.store(new PasswordCredential({ id: 'Class Check-in teacher', name: 'Class Check-in teacher', password: pin }));
+      browserSavedEl.textContent = 'Your browser was asked to save it. Allow it if a prompt appears.';
+    } catch {
+      browserSavedEl.textContent = 'Your browser would not save it. Write the PIN down instead.';
+    }
+    browserSavedEl.hidden = false;
+  });
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
