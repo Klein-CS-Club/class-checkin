@@ -22,7 +22,7 @@ function initialState() {
     // startedAt: when this device began (the first backup reminder counts from it). lastBackupAt: when a backup was
     // last downloaded. seenUpdate: the newest update-log entry the teacher has dismissed (js/updates.js).
     settings: {
-      pin: '1234', sidebarExpanded: true, capacity: 1, restrictionMinutes: 10,
+      pin: '1234', pinHint: '', sidebarExpanded: true, capacity: 1, restrictionMinutes: 10,
       startedAt: Date.now(), lastBackupAt: null, seenUpdate: LATEST_UPDATE,
     },
     currentClassId: null, // the period picked in the sidebar
@@ -593,8 +593,10 @@ export function stopKiosk(pin) {
 }
 
 // ---------- Settings and data ----------
-export function setPin(pin) {
-  commit({ ...state, settings: { ...state.settings, pin } });
+// An empty `pin` keeps the current one, so the teacher can change only her hint.
+export function setPin(pin, hint = state.settings.pinHint ?? '') {
+  const pinHint = String(hint).trim().slice(0, 120);
+  commit({ ...state, settings: { ...state.settings, pin: pin || state.settings.pin, pinHint } });
 }
 
 export function setRestroomRules(capacity, restrictionMinutes) {
@@ -662,6 +664,7 @@ function backupOf({ classes = [], checkIns = [], overrides = {}, finalized = {},
     app: KEY,
     savedAt: new Date().toISOString(),
     pin: settings.pin,
+    pinHint: settings.pinHint,
     capacity: settings.capacity,
     restrictionMinutes: settings.restrictionMinutes,
     classes, checkIns, overrides, finalized, trips, queue, demoClock, demoSetAt,
@@ -688,6 +691,7 @@ export function restoreBackup(data) {
     settings: {
       ...state.settings,
       pin: /^\d{4}$/.test(data.pin) ? data.pin : base.settings.pin,
+      pinHint: typeof data.pinHint === 'string' ? data.pinHint.slice(0, 120) : '',
       capacity: whole(data.capacity, 1, 50, base.settings.capacity),
       restrictionMinutes: whole(data.restrictionMinutes, 0, 120, base.settings.restrictionMinutes),
     },

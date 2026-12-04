@@ -3,6 +3,13 @@
 // teacher opens Attendance after loading the new code, a "What's new" note shows once.
 export const UPDATES = [
   {
+    version: '2026-12-03',
+    notes: [
+      'Your browser can now offer to save your PIN when you set it in Settings, so you can look it up if you forget it.',
+      'You can add a PIN hint in Settings. It shows on the check-in screen after a wrong PIN.',
+    ],
+  },
+  {
     version: '2026-11-13',
     notes: [
       'On Classes, move a class up or down with the arrows. The sidebar follows the same order.',

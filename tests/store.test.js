@@ -423,6 +423,25 @@ test('a backup from before start times and trips still restores', () => {
   assert.equal(store.getState().settings.pin, '4321');
 });
 
+test('setPin with no PIN changes only the hint, and the hint survives a backup', () => {
+  store.setPin('2468', 'my lucky number');
+  store.setPin('', '  the other one  ');
+  assert.deepEqual([store.getState().settings.pin, store.getState().settings.pinHint], ['2468', 'the other one']);
+  store.setPin('', 'x'.repeat(200));
+  assert.equal(store.getState().settings.pinHint.length, 120);
+  store.setPin('', 'kept');
+  const backup = store.readBackup(store.backupText());
+  assert.equal(backup.pinHint, 'kept');
+  store.resetAll();
+  store.restoreBackup(backup);
+  assert.deepEqual([store.getState().settings.pin, store.getState().settings.pinHint], ['2468', 'kept']);
+});
+
+test('a backup with no hint restores with an empty hint', () => {
+  store.restoreBackup(store.readBackup(JSON.stringify({ app: 'class-checkin-v1', pin: '4321', classes: [], checkIns: [] })));
+  assert.equal(store.getState().settings.pinHint, '');
+});
+
 test('a backup with start-time-only day changes keeps those days, with the class’s other numbers', () => {
   const earlier = JSON.stringify({
     app: 'class-checkin-v1',

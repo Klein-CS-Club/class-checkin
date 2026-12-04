@@ -371,6 +371,7 @@ function showPinPad(onCancel) {
         <p class="modal-text">Enter your PIN to leave check-in.</p>
         <div class="pin-dots" aria-hidden="true">${'<span></span>'.repeat(4)}</div>
         <p class="field-error pin-error" aria-live="assertive"></p>
+        <p class="pin-hint" aria-live="polite"></p>
         <div class="keypad">
           ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-k="${n}">${n}</button>`).join('')}
           <span></span>
@@ -379,9 +380,11 @@ function showPinPad(onCancel) {
         </div>`;
       const dots = body.querySelectorAll('.pin-dots span');
       const errorEl = body.querySelector('.pin-error');
+      const hintEl = body.querySelector('.pin-hint');
 
       function press(k) {
         errorEl.textContent = '';
+        hintEl.textContent = '';
         if (k === 'back') pin = pin.slice(0, -1);
         else if (pin.length < 4) pin += k;
         dots.forEach((d, i) => d.classList.toggle('on', i < pin.length));
@@ -394,6 +397,8 @@ function showPinPad(onCancel) {
         pin = '';
         dots.forEach((d) => d.classList.remove('on'));
         errorEl.textContent = 'Wrong PIN. Try again.';
+        const hint = getState().settings.pinHint;
+        if (hint) hintEl.textContent = `Hint: ${hint}`;
       }
 
       body.addEventListener('click', (e) => {
