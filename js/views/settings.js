@@ -31,14 +31,24 @@ export function renderSettings(el) {
       <div class="page-body settings">
         <section class="settings-section">
           <h2 class="settings-label">Teacher PIN</h2>
-          <form class="settings-main" id="pin-form" novalidate>
+          <form class="settings-main" id="pin-form" method="post" action="#" novalidate>
+            <input type="text" name="username" class="sr-only" value="Class Check-in teacher" autocomplete="username" readonly tabindex="-1" aria-hidden="true">
             <label class="setting-row">
               <span class="setting-text">
                 <span class="setting-title">New 4-digit PIN</span>
                 <span class="setting-sub">Students can’t leave the check-in screen without it. It only stops casual tapping;
-                  anyone with the device can still clear its data.</span>
+                  anyone with the device can still clear its data. Your browser can offer to save the PIN when you press
+                  Save PIN. If you forget it, look it up in your saved passwords (passwords.google.com).</span>
               </span>
-              <input name="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••">
+              <input name="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••">
+            </label>
+            <label class="setting-row">
+              <span class="setting-text">
+                <span class="setting-title">Hint (optional)</span>
+                <span class="setting-sub">Shown on the check-in screen after a wrong PIN, so students can read it too.
+                  Make it something only you understand.</span>
+              </span>
+              <input name="hint" type="text" maxlength="120" autocomplete="off" value="${escapeHtml(settings.pinHint ?? '')}">
             </label>
             <div class="settings-foot">
               <p class="field-error" hidden></p>
@@ -178,12 +188,12 @@ export function renderSettings(el) {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const pin = form.pin.value.trim();
-    const error = /^\d{4}$/.test(pin) ? '' : 'The PIN must be exactly 4 digits.';
+    const error = pin === '' || /^\d{4}$/.test(pin) ? '' : 'The PIN must be exactly 4 digits.';
     errorEl.textContent = error;
     errorEl.hidden = !error;
     if (error) return;
-    setPin(pin);
-    form.reset();
+    setPin(pin, form.hint.value);
+    form.pin.value = '';
     savedEl.hidden = false;
   });
 
