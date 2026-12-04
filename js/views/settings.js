@@ -46,13 +46,13 @@ export function renderSettings(el) {
               </span>
               <input name="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••">
             </label>
-            <label class="setting-row">
+            <label class="setting-row setting-stack">
               <span class="setting-text">
                 <span class="setting-title">Hint (optional)</span>
                 <span class="setting-sub">Shown on the check-in screen after a wrong PIN, so students can read it too.
                   Make it something only you understand.</span>
               </span>
-              <input name="hint" type="text" maxlength="120" autocomplete="off" value="${escapeHtml(settings.pinHint ?? '')}">
+              <textarea name="hint" rows="3" maxlength="120" autocomplete="off">${escapeHtml(settings.pinHint ?? '')}</textarea>
             </label>
             <div class="settings-foot">
               <p class="field-error" hidden></p>
